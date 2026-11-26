@@ -471,6 +471,91 @@ sql "SELECT id, nombre, eliminado_en FROM documentos"
 
 **RF-DOC-05. Persistencia.** Con un documento subido y sin eliminar, ejecuta `docker compose down` (sin `-v`) y `docker compose up -d`. Después inicia sesión de nuevo con el mismo usuario, lista con `documentos.php` y descarga el documento: sigue ahí.
 
+## Notificaciones
+
+Toda notificación llega por dos canales: una fila en la bandeja interna (tabla `notificaciones`) y un correo que se **encola** en `correos_en_cola` (sale cuando se ejecuta el enviador, ver «Cómo funciona el correo»). El aviso y su correo se guardan en la misma transacción que el evento: si la operación se rechaza, no queda ninguno. La lógica vive en `src/notificaciones.php`; las tablas, en `database/notificaciones.sql`. Las tres operaciones exigen sesión válida (401 sin ella) y están en `PERM_OPERACIONES`.
+
+Si tu volumen de MySQL se creó antes de esta versión, las tablas nuevas no existen todavía (los scripts de inicio solo corren con un volumen vacío). Créalas sin borrar datos:
+
+```
+Get-Content database\notificaciones.sql -Raw | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -u root gestor_tareas'
+```
+
+Las variables son las de «Cómo provocar cada criterio». `$TOKEN_A2` es el de un segundo Administrador.
+
+### Eventos que notifican
+
+| Evento | Quién recibe | Tipo |
+|---|---|---|
+| Un usuario crea una solicitud de permiso (RF-NOT-01) | Todos los Administradores activos, menos el que la creó | `solicitud_creada` |
+| Un Administrador aprueba una solicitud (RF-NOT-02) | El solicitante | `solicitud_aprobada` |
+| Un Administrador rechaza una solicitud (RF-NOT-02) | El solicitante, con el motivo | `solicitud_rechazada` |
+| Una tarea pasa a `en_revision` (RF-NOT-03, evento del negocio) | Todos los Administradores activos, menos quien la movió | `tarea_en_revision` |
+
+**RF-NOT-01.** El Estándar crea una solicitud; cada Administrador activo tiene una notificación nueva sin leer y el Estándar ninguna:
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "permiso=eliminar_tareas" "$BASE/solicitud_crear.php"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/notificaciones.php"
+curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/notificaciones.php"
+sql "SELECT usuario_id, tipo, leida FROM notificaciones"
+```
+
+**RF-NOT-02.** Aprobar o rechazar (usa el id que devolvió la solicitud). El solicitante ve el resultado y, si se rechaza, el motivo:
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A" -d "id=ID" -d "motivo=No procede" "$BASE/solicitud_rechazar.php"
+curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/notificaciones.php"
+```
+
+**RF-NOT-03. Evento del negocio: tarea enviada a revisión.** Cuando el trabajo de una tarea termina y pasa a `en_revision`, los Administradores reciben el aviso de que tienen una revisión pendiente (solo ellos pueden completarla). Una transición rechazada (409) no notifica.
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "titulo=Informe mensual" "$BASE/tarea_crear.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "id=ID_TAREA" -d "estado=en_progreso" "$BASE/tarea_estado.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "id=ID_TAREA" -d "estado=en_revision" "$BASE/tarea_estado.php"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/notificaciones.php?leida=0"
+```
+
+### Consultar y marcar (RF-NOT-04, 05)
+
+Cada usuario ve solo las suyas; `leida` indica si ya la leyó. Filtro opcional `?leida=0` (sin leer) o `?leida=1` (leídas):
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/notificaciones.php"
+curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/notificaciones.php?leida=0"
+```
+
+Marcar como leída una propia (200). Repetirlo no da error:
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "id=ID_NOTIF" "$BASE/notificacion_leer.php"
+```
+
+Marcar la de otro usuario responde 404 y la notificación sigue sin leer. Sin sesión, las tres operaciones responden 401:
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A" -d "id=ID_NOTIF_DEL_ESTANDAR" "$BASE/notificacion_leer.php"
+curl.exe -i "$BASE/notificaciones.php"
+```
+
+### Dos canales y desactivar el correo (RF-NOT-06, 07)
+
+Con el canal de correo activo (por defecto), cada notificación encola un correo para su destinatario:
+
+```
+sql "SELECT id, destinatario, asunto, estado FROM correos_en_cola ORDER BY id DESC LIMIT 5"
+```
+
+Ver y cambiar la preferencia (`correo=0` desactiva, `correo=1` activa). La bandeja interna no se puede desactivar:
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_A2" "$BASE/notificaciones_preferencias.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A2" -d "correo=0" "$BASE/notificaciones_preferencias.php"
+```
+
+Con el correo desactivado, crea otra solicitud con el Estándar: el segundo Administrador tiene la notificación en `notificaciones.php`, pero no se encola ningún correo para él (el primer Administrador sí recibe el suyo). Los correos de activación y de recuperación de contraseña no dependen de esta preferencia.
+
 ## Pruebas automáticas (opcional, con XAMPP)
 
 La suite de PHPUnit se ejecuta fuera de Docker, con XAMPP (MySQL en `localhost`, usuario `root` sin contraseña):
@@ -484,6 +569,7 @@ Crea la base `gestor_tareas_test` si no existe, importa las tablas y lanza PHPUn
 - `tests/SolicitudesTest.php`: Gestión de permisos, llama al servicio `src/solicitudes.php` directamente.
 - `tests/TareasEstadosTest.php`: una prueba por cada fila de las tablas de `docs/maquina-de-estados.md`, una por la condición de la transición y una por el estado terminal.
 - `tests/IntegracionTareasPermisosTest.php`: integración con Gestión de permisos y Tareas reales, sin dobles.
+- `tests/NotificacionesTest.php`: una o más pruebas por cada criterio CN-00 a CN-11 de `docs/criterios-notificaciones-reportes.md` (RF-NOT-01 a 07).
 
 ### Defectos
 

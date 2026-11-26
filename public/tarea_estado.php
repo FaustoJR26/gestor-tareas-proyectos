@@ -13,7 +13,7 @@ try {
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la tarea.'], 422);
     }
-    $t = tarea_mover(db(), (int)$id, (string)($_POST['estado'] ?? ''), (string)$u['rol']);
+    $t = tarea_mover(db(), (int)$id, (string)($_POST['estado'] ?? ''), (string)$u['rol'], (int)$u['id']);
     ses_responder(['mensaje' => 'Estado actualizado.', 'estado' => $t['estado']]);
 } catch (TareaError $e) {
     ses_responder(['error' => $e->getMessage()], $e->getCode());

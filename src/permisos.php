@@ -31,6 +31,9 @@ const PERM_OPERACIONES = [
     'documentos.listar'     => 'autenticado',
     'documentos.descargar'  => 'autenticado',
     'documentos.eliminar'   => 'autenticado',
+    'notificaciones.listar'       => 'autenticado',
+    'notificaciones.marcar_leida' => 'autenticado',
+    'notificaciones.preferencias' => 'autenticado',
 ];
 
 /** Se llama al inicio de cada operación protegida. Rechaza en el servidor. */

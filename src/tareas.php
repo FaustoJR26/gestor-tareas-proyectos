@@ -42,7 +42,7 @@ function tarea_listar(PDO $db, int $usuarioId, string $rol): array
 }
 
 /** Punto único donde cambia el estado de una tarea (RD-04). */
-function tarea_mover(PDO $db, int $id, string $hacia, string $rol): array
+function tarea_mover(PDO $db, int $id, string $hacia, string $rol, ?int $actorId = null): array
 {
     if (!in_array($hacia, TAREA_ESTADOS, true)) {
         throw new TareaError('Estado no válido.', 422);                                        // RD-07
@@ -61,6 +61,9 @@ function tarea_mover(PDO $db, int $id, string $hacia, string $rol): array
         }
         $db->prepare('UPDATE tareas SET estado = ? WHERE id = ?')->execute([$hacia, $id]);
         $tarea['estado'] = $hacia;
+        if ($hacia === 'en_revision') {
+            notif_tarea_en_revision($db, $tarea, $actorId);                                    // RF-NOT-03
+        }
         $db->commit();
         return $tarea;
     } catch (Throwable $e) {

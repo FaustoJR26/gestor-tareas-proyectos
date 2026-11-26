@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/estados_solicitud.php';
+require_once __DIR__ . '/notificaciones.php';
 
 const SOL_PERMISOS_VALIDOS = ['eliminar_tareas'];
 
@@ -14,10 +15,29 @@ function sol_crear(PDO $db, int $solicitanteId, string $permiso): int
     if (!in_array($permiso, SOL_PERMISOS_VALIDOS, true)) {
         throw new SolicitudError('Permiso inválido.', 422);           // RD-07
     }
-    $db->prepare("INSERT INTO solicitudes_permiso (solicitante_id, permiso, estado, creada_en)
-                  VALUES (?, ?, 'pendiente', NOW())")
-       ->execute([$solicitanteId, $permiso]);
-    return (int)$db->lastInsertId();
+    // La solicitud y su notificación se guardan juntas o no se guarda ninguna.
+    $propia = !$db->inTransaction();
+    if ($propia) {
+        $db->beginTransaction();
+    }
+    try {
+        $db->prepare("INSERT INTO solicitudes_permiso (solicitante_id, permiso, estado, creada_en)
+                      VALUES (?, ?, 'pendiente', NOW())")
+           ->execute([$solicitanteId, $permiso]);
+        $id = (int)$db->lastInsertId();
+
+        notif_solicitud_creada($db, $id, $solicitanteId, $permiso);                  // RF-NOT-01
+
+        if ($propia) {
+            $db->commit();
+        }
+        return $id;
+    } catch (Throwable $e) {
+        if ($propia && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
 }
 
 function sol_obtener(PDO $db, int $id): array
@@ -97,6 +117,8 @@ function sol_aprobar(PDO $db, int $solicitudId, int $adminId): void
            ->execute([(int)$sol['solicitante_id'], $sol['permiso']]);
         sol_mover($db, $sol, 'aplicada');
 
+        notif_solicitud_resuelta($db, $sol, true);                                   // RF-NOT-02
+
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
@@ -118,6 +140,7 @@ function sol_rechazar(PDO $db, int $solicitudId, int $adminId, string $motivo): 
         sol_exigir_no_propia($sol, $adminId);
         sol_mover($db, $sol, 'rechazada', 'resuelto_por = ?, resuelto_en = NOW(), motivo_rechazo = ?',
                   [$adminId, $motivo]);
+        notif_solicitud_resuelta($db, $sol, false, $motivo);                         // RF-NOT-02
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
