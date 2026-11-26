@@ -34,6 +34,7 @@ const PERM_OPERACIONES = [
     'notificaciones.listar'       => 'autenticado',
     'notificaciones.marcar_leida' => 'autenticado',
     'notificaciones.preferencias' => 'autenticado',
+    'cola.consultar'              => 'administrador',
 ];
 
 /** Se llama al inicio de cada operación protegida. Rechaza en el servidor. */

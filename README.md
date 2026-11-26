@@ -110,7 +110,7 @@ sql "SELECT cuerpo FROM correos_en_cola WHERE asunto LIKE '%ctiv%' ORDER BY id D
 
 Abre ese enlace en el navegador (o con `curl.exe -i "<enlace>"`) para activar la cuenta.
 
-Cada correo se marca como enviado antes de mandarlo, así que ejecutarlo dos veces no duplica envíos. Si el envío falla, el correo vuelve a pendiente.
+Si `SMTP_HOST` está vacío, el enviador avisa y no toca la cola. Cada correo se reintenta como máximo **3 veces**; después queda `fallido` con su último error. Ejecutarlo dos veces no duplica envíos. Detalles en «Notificaciones», apartado «Cola de correos».
 
 ## Cómo provocar cada criterio
 
@@ -270,6 +270,8 @@ curl.exe -i -X POST -H "Authorization: Bearer $TOKEN" -d "actual=Clave1234" -d "
 ```
 
 ### Correo por cola (RF-NOT-08, 09, 12, 13)
+
+La versión completa (reintentos, estado fallido y consulta del Administrador) está en «Notificaciones», apartado «Cola de correos».
 
 1. Registra un usuario: la operación termina bien, aunque no haya SMTP.
 2. Comprueba que el correo quedó pendiente:
@@ -556,6 +558,50 @@ curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A2" -d "correo=0" "$BASE/no
 
 Con el correo desactivado, crea otra solicitud con el Estándar: el segundo Administrador tiene la notificación en `notificaciones.php`, pero no se encola ningún correo para él (el primer Administrador sí recibe el suyo). Los correos de activación y de recuperación de contraseña no dependen de esta preferencia.
 
+### Cola de correos (RF-NOT-08 a 13)
+
+Ninguna operación envía correo: lo deja en `correos_en_cola` con estado `pendiente` y `intentos = 0`, y termina aunque el servidor de correo no responda (RF-NOT-08). Un proceso aparte, `bin/enviar_correos.php`, toma los pendientes y los envía (RF-NOT-09). La lógica vive en `cola_procesar` de `src/cola.php`.
+
+**Máximo de intentos: 3** (constante `COLA_MAX_INTENTOS` en `src/cola.php`). Cada intento suma 1 a `intentos` y guarda `ultimo_intento_en`. Si el envío falla, se guarda el mensaje en `ultimo_error` y el correo vuelve a `pendiente`; al tercer fallo queda `fallido` y no se vuelve a intentar ni se borra (RF-NOT-10). Un correo enviado pasa a `enviado` con `enviado_en` y nunca se vuelve a tomar (RF-NOT-12).
+
+| Columna | Qué guarda |
+|---|---|
+| `estado` | `pendiente`, `enviado` o `fallido` |
+| `intentos` | Intentos de envío realizados (máximo 3) |
+| `creado_en`, `ultimo_intento_en`, `enviado_en` | Cuándo se encoló, cuándo se intentó por última vez y cuándo salió |
+| `ultimo_error` | Mensaje del último fallo (queda aunque un reintento posterior salga bien) |
+
+**Ejecutar el procesador** (todos los pendientes, o uno solo con `--id`):
+
+```
+docker compose exec app php bin/enviar_correos.php
+docker compose exec app php bin/enviar_correos.php --id=ID_CORREO
+```
+
+Si `SMTP_HOST` está vacío (como en `.env.example`), el procesador avisa «SMTP_HOST no está definido» y no toca la cola: los correos siguen pendientes y el enlace de activación se lee en la base (ver «Cómo funciona el correo»).
+
+**Provocar un fallo de envío (servidor de correo apagado).** Apunta el procesador, solo para esa ejecución, a un puerto donde no escucha ningún servidor. No hace falta tocar `.env`. Toma el id de un correo pendiente y ejecuta el mismo comando cuatro veces:
+
+```
+sql "SELECT id, destinatario, estado, intentos FROM correos_en_cola WHERE estado='pendiente' ORDER BY id DESC LIMIT 5"
+docker compose exec -e SMTP_HOST=127.0.0.1 -e SMTP_PORT=2525 app php bin/enviar_correos.php --id=ID_CORREO
+sql "SELECT id, estado, intentos, ultimo_intento_en, ultimo_error FROM correos_en_cola WHERE id=ID_CORREO"
+```
+
+Resultado esperado: tras la 1.ª y la 2.ª ejecución, `pendiente` con `intentos` 1 y 2; tras la 3.ª, `fallido` con `intentos = 3`; la 4.ª no hace nada. En todas, `ultimo_error` dice `SMTP Error: Could not connect to SMTP host. Failed to connect to server`. Sin `--id`, el mismo comando lleva al fallo a todos los pendientes.
+
+**Consultar la cola (RF-NOT-11).** Solo el Administrador (el Estándar recibe 403; sin sesión, 401). Filtro opcional `?estado=pendiente|enviado|fallido`. La respuesta trae `max_intentos`, un resumen por estado y, por cada correo, destinatario, asunto, estado, intentos, fechas y último error. No incluye el cuerpo, que lleva enlaces de activación y códigos de recuperación:
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/correos_cola.php"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/correos_cola.php?estado=fallido"
+curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/correos_cola.php"
+```
+
+**Sin duplicados (RF-NOT-12).** Cada correo se reclama con una sola sentencia `UPDATE ... WHERE estado = 'pendiente'` antes de enviarlo, así que dos ejecuciones seguidas (o simultáneas) no lo envían dos veces. Con un SMTP válido en `.env`, ejecuta el procesador dos veces: la segunda informa `Enviados: 0`. Único caso límite: si el proceso muere justo después de que el servidor acepta el correo y antes de marcarlo `enviado`, el correo se puede volver a tomar pasados 10 minutos.
+
+**Credenciales (RF-NOT-13).** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM` solo se leen de variables de entorno (`.env`, que no se versiona). En `.env.example` van vacías.
+
 ## Pruebas automáticas (opcional, con XAMPP)
 
 La suite de PHPUnit se ejecuta fuera de Docker, con XAMPP (MySQL en `localhost`, usuario `root` sin contraseña):
@@ -570,6 +616,7 @@ Crea la base `gestor_tareas_test` si no existe, importa las tablas y lanza PHPUn
 - `tests/TareasEstadosTest.php`: una prueba por cada fila de las tablas de `docs/maquina-de-estados.md`, una por la condición de la transición y una por el estado terminal.
 - `tests/IntegracionTareasPermisosTest.php`: integración con Gestión de permisos y Tareas reales, sin dobles.
 - `tests/NotificacionesTest.php`: una o más pruebas por cada criterio CN-00 a CN-11 de `docs/criterios-notificaciones-reportes.md` (RF-NOT-01 a 07).
+- `tests/ColaCorreosTest.php`: cola de correos, una o más pruebas por cada RF-NOT-08 a 13. El envío real se sustituye por una función que funciona o falla a propósito.
 
 ### Defectos
 
