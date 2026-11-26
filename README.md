@@ -602,6 +602,60 @@ curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/correos_cola.php"
 
 **Credenciales (RF-NOT-13).** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM` solo se leen de variables de entorno (`.env`, que no se versiona). En `.env.example` van vacías.
 
+## Reportes
+
+Dos reportes con agregación hecha en MySQL (`GROUP BY`, `COUNT`, `SUM`): devuelven valores agrupados, no el listado de registros. La lógica vive en `src/reportes.php`. Los dos:
+
+- exigen sesión válida (401 sin ella) y están en `PERM_OPERACIONES`;
+- exigen un rango de fechas `desde` y `hasta` con formato `AAAA-MM-DD`, **ambas incluidas**, sobre la fecha de creación del registro. Sin alguna de ellas, con una fecha que no existe o con `desde` posterior a `hasta` responden 422. Un rango sin datos responde 200 con `filas` vacío;
+- respetan el rol: el Administrador ve los datos de todos; un Estándar, solo los suyos. El alcance sale de la sesión: ningún parámetro (`usuario_id`, `solicitante_id`…) permite pedir datos de otro usuario;
+- traen `registros_resumidos`, el total de registros del rango, para comparar con la cantidad de filas.
+
+### Reporte del Core: solicitudes de permiso por mes y estado (RF-REP-01)
+
+Cuántas solicitudes de permiso se crearon en cada mes del rango, por estado. Cada fila es `{periodo: "AAAA-MM", estado, total}`; `por_estado` trae los totales del rango completo. Las solicitudes aprobadas aparecen como `aplicada`: al aprobarlas, el permiso se aplica en la misma operación.
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/reporte_solicitudes.php?desde=2026-11-01&hasta=2026-11-30"
+curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/reporte_solicitudes.php?desde=2026-11-01&hasta=2026-11-30"
+```
+
+### Reporte del negocio: tasa de finalización de tareas (RF-REP-02)
+
+**Pregunta que responde:** «En este período, ¿qué proporción de las tareas que creó cada usuario llegó a completarse, y cuántas siguen atascadas en revisión?»
+
+Una fila por usuario con tareas en el rango:
+
+| Campo | Qué es |
+|---|---|
+| `usuario` | Correo de quien creó las tareas |
+| `total` | Tareas creadas en el rango |
+| `pendientes`, `en_progreso`, `en_revision`, `completadas` | Cuántas están hoy en cada estado |
+| `porcentaje_completadas` | `completadas / total × 100`, con un decimal |
+| `costo_completado` | Suma del costo de las completadas, **por moneda** (`{"USD": 150.00, "DOP": 5000.00}`); `{}` si no hay costos. Las monedas no se mezclan |
+
+Las filas vienen ordenadas de mayor a menor porcentaje de finalización.
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/reporte_tareas.php?desde=2026-11-01&hasta=2026-11-30"
+curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/reporte_tareas.php?desde=2026-11-01&hasta=2026-11-30"
+```
+
+### Comprobar cada criterio
+
+- **Agregación (RF-REP-03):** compara la cantidad de `filas` con `registros_resumidos`, o con `sql "SELECT COUNT(*) FROM tareas WHERE creado_en BETWEEN '2026-11-01' AND '2026-11-30 23:59:59'"`. Con datos de varios usuarios o estados, hay menos filas que registros.
+- **Rol (RF-REP-04):** con `$TOKEN_E` el reporte de tareas tiene una sola fila (la del Estándar) y el de solicitudes solo cuenta las suyas. Añadir `&usuario_id=1` no cambia el resultado.
+- **Rango de fechas (RF-REP-05):** crea tareas y solicitudes, mueve algunas al mes anterior y consulta los dos meses por separado:
+
+```
+sql "UPDATE tareas SET creado_en = creado_en - INTERVAL 1 MONTH WHERE id IN (1, 2)"
+sql "UPDATE solicitudes_permiso SET creada_en = creada_en - INTERVAL 1 MONTH WHERE id IN (1, 2)"
+curl.exe -H "Authorization: Bearer $TOKEN_A" "$BASE/reporte_tareas.php?desde=2026-10-01&hasta=2026-10-31"
+curl.exe -H "Authorization: Bearer $TOKEN_A" "$BASE/reporte_tareas.php?desde=2026-11-01&hasta=2026-11-30"
+```
+
+Cada rango cuenta solo los registros creados en él, así que los dos resultados son distintos.
+
 ## Pruebas automáticas (opcional, con XAMPP)
 
 La suite de PHPUnit se ejecuta fuera de Docker, con XAMPP (MySQL en `localhost`, usuario `root` sin contraseña):
@@ -617,6 +671,13 @@ Crea la base `gestor_tareas_test` si no existe, importa las tablas y lanza PHPUn
 - `tests/IntegracionTareasPermisosTest.php`: integración con Gestión de permisos y Tareas reales, sin dobles.
 - `tests/NotificacionesTest.php`: una o más pruebas por cada criterio CN-00 a CN-11 de `docs/criterios-notificaciones-reportes.md` (RF-NOT-01 a 07).
 - `tests/ColaCorreosTest.php`: cola de correos, una o más pruebas por cada RF-NOT-08 a 13. El envío real se sustituye por una función que funciona o falla a propósito.
+- `tests/ReportesTest.php`: reportes, una o más pruebas por cada criterio CR-01 a CR-05 (RF-REP-01 a 05), con datos de fechas fijas en dos meses.
+
+Si tu base `gestor_tareas_test` se creó con una versión anterior del proyecto y faltan columnas (por ejemplo `tareas.costo`), bórrala una vez; `bin\probar.php` la vuelve a crear completa:
+
+```
+C:\xampp\mysql\bin\mysql.exe -u root -e "DROP DATABASE gestor_tareas_test"
+```
 
 ### Defectos
 
