@@ -1,4 +1,4 @@
-# Gestor de tareas por proyecto (Práctica 4)
+# Gestor de tareas por proyecto (Práctica 5)
 
 Programación III, ITLA, 2026-C-3. Stack: PHP 8, MySQL, PHPMailer (incluido en `vendor-manual/`), PHPUnit, Docker.
 
@@ -9,7 +9,7 @@ Requisito: Docker Desktop. No hace falta instalar nada más.
 ```
 git clone <URL-del-repositorio> gestor-tareas-proyectos
 cd gestor-tareas-proyectos
-git checkout practica-4
+git checkout practica-5
 copy .env.example .env
 docker compose up --build
 ```
@@ -484,6 +484,13 @@ Get-Content database\notificaciones.sql -Raw | docker compose exec -T db sh -c '
 ```
 
 Las variables son las de «Cómo provocar cada criterio». `$TOKEN_A2` es el de un segundo Administrador.
+
+**Resumen:**
+
+- **Cómo provocar cada evento:** ver «Eventos que notifican» (crear, aprobar y rechazar una solicitud; mover una tarea a `en_revision`).
+- **Cómo ejecutar el procesador de la cola:** `docker compose exec app php bin/enviar_correos.php` (ver «Cola de correos»).
+- **Cómo provocar un fallo de envío:** `docker compose exec -e SMTP_HOST=127.0.0.1 -e SMTP_PORT=2525 app php bin/enviar_correos.php --id=ID_CORREO` (servidor de correo apagado; ver «Cola de correos»).
+- **Máximo de intentos: 3.** Al tercer fallo el correo queda `fallido` con su último error.
 
 ### Eventos que notifican
 
