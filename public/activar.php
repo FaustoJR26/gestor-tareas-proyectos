@@ -11,4 +11,5 @@ if ($ok) {
 } else {
     echo '<div class="alert alert-danger">El enlace no es válido, ya fue usado o venció.</div>';
 }
+echo '<a href="entrar.php" class="btn btn-primary w-100">Iniciar sesión</a>';
 pie();

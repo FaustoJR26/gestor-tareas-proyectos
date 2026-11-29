@@ -25,4 +25,5 @@ if ($mensaje) {
   </div>
   <button class="btn btn-primary w-100">Registrarme</button>
 </form>
+<p class="text-center small mt-3 mb-0">¿Ya tienes cuenta? <a href="entrar.php">Inicia sesión</a></p>
 <?php pie();

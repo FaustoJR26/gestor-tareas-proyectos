@@ -46,5 +46,5 @@ cabecera('Iniciar sesión');
     </form>
   </div>
 </div>
-<p class="text-center small mt-3 mb-0"><a href="registro.php">Crear cuenta</a> · <a href="reenviar.php">Reenviar activación</a></p>
+<p class="text-center small mt-3 mb-0"><a href="registro.php">Crear cuenta</a> · <a href="olvide_contrasena.php">¿Olvidaste tu contraseña?</a> · <a href="reenviar.php">Reenviar activación</a></p>
 <?php pie();

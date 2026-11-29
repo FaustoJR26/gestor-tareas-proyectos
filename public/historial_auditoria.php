@@ -29,6 +29,8 @@ const ACCIONES = [
     'usuario.desactivar'             => ['Desactivar usuario', 'text-bg-warning', 'bi-person-slash'],
     'usuario.reactivar'              => ['Reactivar usuario', 'text-bg-success', 'bi-person-check'],
     'usuario.restablecer_contrasena' => ['Restablecer contraseña', 'text-bg-secondary', 'bi-key'],
+    'usuario.crear'                  => ['Crear usuario', 'text-bg-primary', 'bi-person-plus'],
+    'usuario.activar'                => ['Activar cuenta', 'text-bg-success', 'bi-person-check'],
     'tarea.cambiar_estado'           => ['Cambiar estado de tarea', 'text-bg-light border', 'bi-arrow-left-right'],
 ];
 const ENTIDADES = ['solicitud_permiso' => 'Solicitud de permiso', 'documento' => 'Documento',

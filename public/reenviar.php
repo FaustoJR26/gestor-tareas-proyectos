@@ -20,4 +20,5 @@ if ($enviado) {
   </div>
   <button class="btn btn-primary w-100">Reenviar enlace</button>
 </form>
+<p class="text-center small mt-3 mb-0"><a href="entrar.php">Volver a entrar</a></p>
 <?php pie();
