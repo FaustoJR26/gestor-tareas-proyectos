@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    $correo = trim(mb_strtolower((string)($_POST['correo'] ?? '')));
+    $correo = trim(mb_strtolower(entrada($_POST, 'correo')));
     if (!correoValido($correo)) {
         ses_responder(['error' => 'Escribe un correo válido.'], 422);
     }

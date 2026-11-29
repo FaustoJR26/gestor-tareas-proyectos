@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     perm_exigir('usuarios.forzar_reset');
-    $id = (string)($_POST['id'] ?? '');
+    $id = entrada($_POST, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id del usuario.'], 422);
     }

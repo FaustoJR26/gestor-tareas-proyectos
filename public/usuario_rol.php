@@ -8,11 +8,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     perm_exigir('usuarios.cambiar_rol');
-    $id = (string)($_POST['id'] ?? '');
+    $id = entrada($_POST, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id del usuario.'], 422);
     }
-    [$codigo, $datos] = adm_cambiar_rol((int)$id, (string)($_POST['rol'] ?? ''));
+    [$codigo, $datos] = adm_cambiar_rol((int)$id, entrada($_POST, 'rol'));
     ses_responder($datos, $codigo);
 } catch (Throwable $e) {
     error_log($e->getMessage());

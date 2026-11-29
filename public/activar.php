@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../src/usuarios.php';
 require_once __DIR__ . '/../src/vista.php';
 
-$token = (string)($_GET['token'] ?? '');
+$token = entrada($_GET, 'token');
 $ok = $token !== '' && activarCuenta($token);
 
 cabecera('Activación de cuenta');

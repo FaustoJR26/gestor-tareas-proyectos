@@ -10,14 +10,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 try {
     perm_exigir('tareas.ver');
-    $id = (string)($_GET['id'] ?? '');
+    $id = entrada($_GET, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la tarea.'], 422);
     }
     $tarea = tarea_obtener(db(), (int)$id);
     $respuesta = ['tarea' => $tarea];
 
-    $destino = (string)($_GET['convertir'] ?? '');
+    $destino = entrada($_GET, 'convertir');
     if ($destino !== '' && $tarea['costo'] !== null) {
         try {
             $tasa = cambio_tasa((string)$tarea['moneda'], $destino);

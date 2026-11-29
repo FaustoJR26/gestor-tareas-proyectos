@@ -1,0 +1,44 @@
+Hallazgo 1 - comprobación en la aplicación corregida (docker compose up -d --build)
+$ curl -X POST -H Authorization: Bearer <token> -d id[]=1 http://localhost:8085/notificacion_leer.php 
+HTTP/1.1 422 Unprocessable Entity
+Date: Sun, 29 Nov 2026 14:19:28 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 45
+Content-Type: application/json; charset=utf-8
+
+{"error":"Indica el id de la notificación."}
+
+$ curl -X POST -H Authorization: Bearer <token> -d correo[]=0 http://localhost:8085/notificaciones_preferencias.php 
+HTTP/1.1 422 Unprocessable Entity
+Date: Sun, 29 Nov 2026 14:19:28 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 68
+Content-Type: application/json; charset=utf-8
+
+{"error":"Indica correo=0 para desactivar o correo=1 para activar."}
+
+$ curl -X POST -H Authorization: Bearer <token> -d id[]=1 http://localhost:8085/solicitud_aprobar.php 
+HTTP/1.1 422 Unprocessable Entity
+Date: Sun, 29 Nov 2026 14:19:28 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 41
+Content-Type: application/json; charset=utf-8
+
+{"error":"Indica el id de la solicitud."}
+
+$ curl -X POST -H Authorization: Bearer <token> -d id=abc http://localhost:8085/notificacion_leer.php 
+HTTP/1.1 422 Unprocessable Entity
+Date: Sun, 29 Nov 2026 14:19:29 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 45
+Content-Type: application/json; charset=utf-8
+
+{"error":"Indica el id de la notificación."}
+
+$ docker compose exec app php -r 'var_dump(ini_get("display_errors"));'
+string(0) ""
+string(26) "/usr/local/etc/php/php.ini"

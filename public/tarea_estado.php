@@ -9,11 +9,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $u = perm_exigir('tareas.cambiar_estado');
-    $id = (string)($_POST['id'] ?? '');
+    $id = entrada($_POST, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la tarea.'], 422);
     }
-    $t = tarea_mover(db(), (int)$id, (string)($_POST['estado'] ?? ''), (string)$u['rol'], (int)$u['id']);
+    $t = tarea_mover(db(), (int)$id, entrada($_POST, 'estado'), (string)$u['rol'], (int)$u['id']);
     ses_responder(['mensaje' => 'Estado actualizado.', 'estado' => $t['estado']]);
 } catch (TareaError $e) {
     ses_responder(['error' => $e->getMessage()], $e->getCode());

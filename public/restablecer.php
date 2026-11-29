@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    [$codigo, $datos] = rec_restablecer((string)($_POST['codigo'] ?? ''), (string)($_POST['password'] ?? ''));
+    [$codigo, $datos] = rec_restablecer(entrada($_POST, 'codigo'), entrada($_POST, 'password'));
     ses_responder($datos, $codigo);
 } catch (Throwable $e) {
     error_log($e->getMessage());

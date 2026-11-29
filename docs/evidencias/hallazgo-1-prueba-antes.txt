@@ -1,0 +1,71 @@
+Hallazgo 1 - prueba sobre el código ANTERIOR a la corrección (commit 8bc592f + solo el archivo de prueba; corrección guardada con git stash)
+$ php vendor/bin/phpunit tests/Hallazgo1EntradasTest.php
+PHPUnit 11.5.57 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\phpunit.xml
+
+FEF                                                                 3 / 3 (100%)
+
+Time: 00:00.236, Memory: 8.00 MB
+
+There was 1 error:
+
+1) Hallazgo1EntradasTest::test_hallazgo1_entrada_en_arreglo_se_lee_como_texto_vacio
+Error: Call to undefined function entrada()
+
+C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\tests\Hallazgo1EntradasTest.php:38
+
+--
+
+There were 2 failures:
+
+1) Hallazgo1EntradasTest::test_hallazgo1_un_error_de_php_no_se_muestra_en_la_respuesta
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'fin'
++'<br />
++<b>Warning</b>:  Array to string conversion in <b>C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\tests\fixtures\hallazgo1_entrada_arreglo.php</b> on line <b>7</b><br />
++fin'
+
+C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\tests\Hallazgo1EntradasTest.php:27
+
+2) Hallazgo1EntradasTest::test_hallazgo1_ningun_endpoint_convierte_la_entrada_sin_validarla
+Usa entrada() de src/helpers.php
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    0 => 'activar.php',
++    1 => 'cambiar_password.php',
++    2 => 'documento_descargar.php',
++    3 => 'documento_eliminar.php',
++    4 => 'login.php',
++    5 => 'nombre.php',
++    6 => 'notificacion_leer.php',
++    7 => 'notificaciones_preferencias.php',
++    8 => 'recuperar.php',
++    9 => 'reenviar.php',
++    10 => 'registro.php',
++    11 => 'restablecer.php',
++    12 => 'solicitud_aprobar.php',
++    13 => 'solicitud_crear.php',
++    14 => 'solicitud_rechazar.php',
++    15 => 'tarea_costo.php',
++    16 => 'tarea_crear.php',
++    17 => 'tarea_eliminar.php',
++    18 => 'tarea_estado.php',
++    19 => 'tarea_ver.php',
++    20 => 'usuario_estado.php',
++    21 => 'usuario_reset.php',
++    22 => 'usuario_rol.php',
++]
+
+C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\tests\Hallazgo1EntradasTest.php:62
+
+ERRORS!
+Tests: 3, Assertions: 2, Errors: 1, Failures: 2.

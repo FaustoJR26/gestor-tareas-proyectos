@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $u = perm_exigir('notificaciones.marcar_leida');                             // RF-NOT-05
-    $id = (string)($_POST['id'] ?? '');
+    $id = entrada($_POST, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la notificación.'], 422);
     }

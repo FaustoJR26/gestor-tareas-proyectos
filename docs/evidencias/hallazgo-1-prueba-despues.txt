@@ -1,0 +1,12 @@
+Hallazgo 1 - prueba sobre el código CORREGIDO
+$ php vendor/bin/phpunit tests/Hallazgo1EntradasTest.php
+PHPUnit 11.5.57 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\phpunit.xml
+
+...                                                                 3 / 3 (100%)
+
+Time: 00:01.006, Memory: 8.00 MB
+
+OK (3 tests, 7 assertions)

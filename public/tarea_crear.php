@@ -9,8 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $u = perm_exigir('tareas.crear');
-    $desc = isset($_POST['descripcion']) ? (string)$_POST['descripcion'] : null;
-    $id = tarea_crear(db(), (int)$u['id'], (string)($_POST['titulo'] ?? ''), $desc);
+    $desc = isset($_POST['descripcion']) ? entrada($_POST, 'descripcion') : null;
+    $id = tarea_crear(db(), (int)$u['id'], entrada($_POST, 'titulo'), $desc);
     ses_responder(['mensaje' => 'Tarea creada.', 'id' => $id, 'estado' => 'pendiente'], 201);
 } catch (TareaError $e) {
     ses_responder(['error' => $e->getMessage()], $e->getCode());

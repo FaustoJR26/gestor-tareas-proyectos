@@ -9,11 +9,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $u = perm_exigir('solicitudes.rechazar');
-    $id = (string)($_POST['id'] ?? '');
+    $id = entrada($_POST, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la solicitud.'], 422);
     }
-    sol_rechazar(db(), (int)$id, (int)$u['id'], (string)($_POST['motivo'] ?? ''));
+    sol_rechazar(db(), (int)$id, (int)$u['id'], entrada($_POST, 'motivo'));
     ses_responder(['mensaje' => 'Solicitud rechazada.', 'estado' => 'rechazada']);
 } catch (SolicitudError $e) {
     ses_responder(['error' => $e->getMessage()], $e->getCode());

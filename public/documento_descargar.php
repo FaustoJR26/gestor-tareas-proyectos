@@ -5,7 +5,7 @@ require __DIR__ . '/../src/documentos.php';
 
 try {
     $u = perm_exigir('documentos.descargar');
-    $id = (string)($_GET['id'] ?? '');
+    $id = entrada($_GET, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id del documento.'], 422);
     }

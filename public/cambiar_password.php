@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $u = perm_exigir('sesion.cambiar_password');
-    [$codigo, $datos] = rec_cambiar_propia((int)$u['id'], (string)($_POST['actual'] ?? ''), (string)($_POST['nueva'] ?? ''));
+    [$codigo, $datos] = rec_cambiar_propia((int)$u['id'], entrada($_POST, 'actual'), entrada($_POST, 'nueva'));
     ses_responder($datos, $codigo);
 } catch (Throwable $e) {
     error_log($e->getMessage());

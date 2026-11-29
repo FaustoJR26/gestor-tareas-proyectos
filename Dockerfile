@@ -3,6 +3,9 @@ FROM php:8.3-apache
 # Extensión para conectarse a MySQL
 RUN docker-php-ext-install pdo_mysql
 
+# RD-08 (hallazgo 1): configuración de producción, los errores van al log y no a la respuesta
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
 # Composer (genera vendor/autoload.php sin las herramientas de pruebas)
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

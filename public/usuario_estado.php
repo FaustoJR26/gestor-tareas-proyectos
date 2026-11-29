@@ -7,9 +7,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    $accion = (string)($_POST['accion'] ?? '');
+    $accion = entrada($_POST, 'accion');
     $u = perm_exigir($accion === 'reactivar' ? 'usuarios.reactivar' : 'usuarios.desactivar');
-    $id = (string)($_POST['id'] ?? '');
+    $id = entrada($_POST, 'id');
     if (!ctype_digit($id) || !in_array($accion, ['desactivar', 'reactivar'], true)) {
         ses_responder(['error' => 'Indica el id y la acción (desactivar o reactivar).'], 422);
     }

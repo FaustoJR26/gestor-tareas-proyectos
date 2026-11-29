@@ -1,6 +1,20 @@
 <?php
 date_default_timezone_set('America/Santo_Domingo');
+// RD-08 (hallazgo 1): los errores de PHP van al log, nunca a la respuesta (sin rutas ni trazas).
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 require_once __DIR__ . '/../config/database.php';
+
+/**
+ * RD-07 (hallazgo 1): lee un campo de $_POST / $_GET como texto.
+ * Si falta devuelve $defecto; si no es texto (por ejemplo id[]=1) devuelve '' y el endpoint responde 422.
+ */
+function entrada(array $origen, string $clave, string $defecto = ''): string {
+    if (!array_key_exists($clave, $origen)) {
+        return $defecto;
+    }
+    return is_string($origen[$clave]) ? $origen[$clave] : '';
+}
 
 function e(string $texto): string {
     return htmlspecialchars($texto, ENT_QUOTES, 'UTF-8');

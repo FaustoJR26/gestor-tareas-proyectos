@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $u = perm_exigir('solicitudes.crear');
-    $id = sol_crear(db(), (int)$u['id'], (string)($_POST['permiso'] ?? ''));
+    $id = sol_crear(db(), (int)$u['id'], entrada($_POST, 'permiso'));
     ses_responder(['mensaje' => 'Solicitud creada.', 'id' => $id, 'estado' => 'pendiente'], 201);
 } catch (SolicitudError $e) {
     ses_responder(['error' => $e->getMessage()], $e->getCode());

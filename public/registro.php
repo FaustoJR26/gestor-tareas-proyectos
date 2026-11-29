@@ -5,7 +5,7 @@ require_once __DIR__ . '/../src/vista.php';
 $mensaje = null;
 $ok = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    [$ok, $mensaje] = registrarUsuario((string)($_POST['correo'] ?? ''), (string)($_POST['password'] ?? ''));
+    [$ok, $mensaje] = registrarUsuario(entrada($_POST, 'correo'), entrada($_POST, 'password'));
 }
 
 cabecera('Crear cuenta');
@@ -16,7 +16,7 @@ if ($mensaje) {
 <form method="post" novalidate>
   <div class="mb-3">
     <label class="form-label">Correo</label>
-    <input type="email" name="correo" class="form-control" value="<?= e((string)($_POST['correo'] ?? '')) ?>">
+    <input type="email" name="correo" class="form-control" value="<?= e(entrada($_POST, 'correo')) ?>">
   </div>
   <div class="mb-3">
     <label class="form-label">Contraseña</label>

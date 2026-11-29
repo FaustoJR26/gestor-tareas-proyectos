@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    [$codigo, $datos] = ses_iniciar((string)($_POST['correo'] ?? ''), (string)($_POST['password'] ?? ''));
+    [$codigo, $datos] = ses_iniciar(entrada($_POST, 'correo'), entrada($_POST, 'password'));
     ses_responder($datos, $codigo);
 } catch (Throwable $e) {
     error_log($e->getMessage());

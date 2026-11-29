@@ -9,15 +9,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     perm_exigir('tareas.costo');
-    $id = (string)($_POST['id'] ?? '');
+    $id = entrada($_POST, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la tarea.'], 422);
     }
     $tarea = tarea_fijar_costo(
         db(),
         (int)$id,
-        (string)($_POST['costo'] ?? ''),
-        (string)($_POST['moneda'] ?? 'USD')
+        entrada($_POST, 'costo'),
+        entrada($_POST, 'moneda', 'USD')
     );
     ses_responder(['tarea' => $tarea]);
 } catch (TareaError $e) {

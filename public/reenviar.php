@@ -4,7 +4,7 @@ require_once __DIR__ . '/../src/vista.php';
 
 $enviado = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    reenviarActivacion((string)($_POST['correo'] ?? ''));
+    reenviarActivacion(entrada($_POST, 'correo'));
     $enviado = true;
 }
 

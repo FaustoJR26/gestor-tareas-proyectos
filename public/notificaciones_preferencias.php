@@ -13,7 +13,7 @@ try {
     $usuarioId = (int)$u['id'];
 
     if ($metodo === 'POST') {
-        $correo = (string)($_POST['correo'] ?? '');
+        $correo = entrada($_POST, 'correo');
         if ($correo !== '0' && $correo !== '1') {
             ses_responder(['error' => 'Indica correo=0 para desactivar o correo=1 para activar.'], 422);
         }
