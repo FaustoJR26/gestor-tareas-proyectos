@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../src/permisos.php';
-require __DIR__ . '/../src/reportes.php';
+require __DIR__ . '/../src/reportes_tareas.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     ses_responder(['error' => 'Método no permitido.'], 405);

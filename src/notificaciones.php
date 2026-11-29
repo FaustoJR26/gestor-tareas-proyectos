@@ -3,7 +3,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/cola.php';
 
-const NOTIF_TIPOS = ['solicitud_creada', 'solicitud_aprobada', 'solicitud_rechazada', 'tarea_en_revision'];
+/**
+ * RD-03 (hallazgo 3): el Core no conoce los eventos de cada módulo. Cada módulo usa su propio tipo
+ * (por ejemplo solicitud_creada); el Core solo valida el formato (columna tipo VARCHAR(50)).
+ */
+const NOTIF_FORMATO_TIPO = '/^[a-z][a-z0-9_]{2,49}$/';
 
 /** El código de la excepción es el HTTP que debe devolver el endpoint. */
 class NotificacionError extends Exception {}
@@ -42,7 +46,7 @@ function notif_fijar_correo_activo(PDO $db, int $usuarioId, bool $activo): void
  */
 function notif_emitir(PDO $db, array $usuarioIds, string $tipo, string $mensaje, ?int $referenciaId, string $asunto): void
 {
-    if (!in_array($tipo, NOTIF_TIPOS, true)) {
+    if (!preg_match(NOTIF_FORMATO_TIPO, $tipo)) {
         throw new NotificacionError('Tipo de notificación no válido.', 500);
     }
     $insertar = $db->prepare('INSERT INTO notificaciones (usuario_id, tipo, mensaje, referencia_id)
@@ -59,7 +63,7 @@ function notif_emitir(PDO $db, array $usuarioIds, string $tipo, string $mensaje,
         $destinatario = $correo->fetchColumn();
         if ($destinatario !== false) {
             cola_encolar($db, (string)$destinatario, $asunto,
-                $mensaje . "\n\nConsulta tus notificaciones en el Gestor de tareas.");
+                $mensaje . "\n\nConsulta tus notificaciones en la aplicación.");
         }
     }
 }
@@ -135,13 +139,4 @@ function notif_solicitud_resuelta(PDO $db, array $sol, bool $aprobada, ?string $
         $asunto = "Solicitud de permiso #$id rechazada";
     }
     notif_emitir($db, [(int)$sol['solicitante_id']], $tipo, $mensaje, $id, $asunto);
-}
-
-/** RF-NOT-03: una tarea que pasa a en_revision avisa a los Administradores activos (menos a quien la movió). */
-function notif_tarea_en_revision(PDO $db, array $tarea, ?int $actorId): void
-{
-    $id = (int)$tarea['id'];
-    notif_emitir($db, notif_admins_activos($db, $actorId), 'tarea_en_revision',
-        "La tarea #$id «{$tarea['titulo']}» está en revisión y espera tu aprobación.",
-        $id, "Tarea #$id en revisión");
 }

@@ -1,0 +1,51 @@
+Hallazgo 3 - prueba sobre el código ANTERIOR a la corrección (commit 08632cb + solo el archivo de prueba; corrección guardada aparte)
+$ php vendor/bin/phpunit tests/Hallazgo3CoreNegocioTest.php
+PHPUnit 11.5.57 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\phpunit.xml
+
+FE                                                                  2 / 2 (100%)
+
+Time: 00:00.138, Memory: 8.00 MB
+
+There was 1 error:
+
+1) Hallazgo3CoreNegocioTest::test_hallazgo3_un_modulo_publica_un_tipo_de_aviso_propio_sin_tocar_el_core
+NotificacionError: Tipo de notificación no válido.
+
+C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\src\notificaciones.php:46
+C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\tests\Hallazgo3CoreNegocioTest.php:57
+
+--
+
+There was 1 failure:
+
+1) Hallazgo3CoreNegocioTest::test_hallazgo3_los_archivos_del_core_no_mencionan_el_modulo_de_negocio
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    0 => 'src/notificaciones.php:6',
++    1 => 'src/notificaciones.php:62',
++    2 => 'src/notificaciones.php:140',
++    3 => 'src/notificaciones.php:141',
++    4 => 'src/notificaciones.php:143',
++    5 => 'src/notificaciones.php:144',
++    6 => 'src/notificaciones.php:145',
++    7 => 'src/notificaciones.php:146',
++    8 => 'src/reportes.php:80',
++    9 => 'src/reportes.php:83',
++    10 => 'src/reportes.php:97',
++    11 => 'src/reportes.php:120',
++    12 => 'src/reportes.php:134',
++    13 => 'src/reportes.php:135',
++    14 => 'src/reportes.php:138',
++]
+
+C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\tests\Hallazgo3CoreNegocioTest.php:46
+
+ERRORS!
+Tests: 2, Assertions: 1, Errors: 1, Failures: 1.

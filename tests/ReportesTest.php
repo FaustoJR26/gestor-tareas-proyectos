@@ -4,6 +4,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../src/reportes.php';
+require_once __DIR__ . '/../src/reportes_tareas.php';   // hallazgo 3: reporte del negocio fuera del Core
 
 /**
  * Criterios CR-01 a CR-05 de docs/criterios-notificaciones-reportes.md (RF-REP-01 a 05).
@@ -206,7 +207,9 @@ final class ReportesTest extends TestCase
 
     public function test_cr03_la_agregacion_se_hace_en_sql(): void
     {
-        $codigo = file_get_contents(__DIR__ . '/../src/reportes.php');
+        // Hallazgo 3: el reporte del negocio se movió a src/reportes_tareas.php
+        $codigo = file_get_contents(__DIR__ . '/../src/reportes.php')
+                . file_get_contents(__DIR__ . '/../src/reportes_tareas.php');
         $this->assertSame(4, substr_count($codigo, 'GROUP BY'));   // 2 por reporte
         $this->assertStringContainsString('COUNT(*)', $codigo);
         $this->assertStringContainsString('SUM(t.costo)', $codigo);

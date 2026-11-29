@@ -4,9 +4,22 @@ declare(strict_types=1);
 require_once __DIR__ . '/estados_tarea.php';
 require_once __DIR__ . '/estados_tarea.php';
 require_once __DIR__ . '/solicitudes.php';
+require_once __DIR__ . '/notificaciones.php';
 
 /** El código de la excepción es el HTTP que debe devolver el endpoint. */
 class TareaError extends Exception {}
+
+/**
+ * RF-NOT-03: una tarea que pasa a en_revision avisa a los Administradores activos (menos a quien la movió).
+ * RD-03 (hallazgo 3): el evento lo publica el módulo de negocio usando el Core; el Core no lo conoce.
+ */
+function tarea_notificar_en_revision(PDO $db, array $tarea, ?int $actorId): void
+{
+    $id = (int)$tarea['id'];
+    notif_emitir($db, notif_admins_activos($db, $actorId), 'tarea_en_revision',
+        "La tarea #$id «{$tarea['titulo']}» está en revisión y espera tu aprobación.",
+        $id, "Tarea #$id en revisión");
+}
 
 function tarea_crear(PDO $db, int $usuarioId, string $titulo, ?string $descripcion = null): int
 {
@@ -62,7 +75,7 @@ function tarea_mover(PDO $db, int $id, string $hacia, string $rol, ?int $actorId
         $db->prepare('UPDATE tareas SET estado = ? WHERE id = ?')->execute([$hacia, $id]);
         $tarea['estado'] = $hacia;
         if ($hacia === 'en_revision') {
-            notif_tarea_en_revision($db, $tarea, $actorId);                                    // RF-NOT-03
+            tarea_notificar_en_revision($db, $tarea, $actorId);                                // RF-NOT-03
         }
         $db->commit();
         return $tarea;

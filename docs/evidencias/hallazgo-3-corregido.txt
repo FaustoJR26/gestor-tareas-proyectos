@@ -1,0 +1,43 @@
+Hallazgo 3 - comprobación en la aplicación corregida (docker compose up -d --build), 2026-11-29 10:23
+$ grep -n -i tarea src/notificaciones.php src/reportes.php src/cola.php
+(sin resultados: el Core no menciona el negocio)
+
+tarea creada: 16
+$ curl -X POST -H Authorization: Bearer <token> -d id=16 -d estado=en_progreso http://localhost:8085/tarea_estado.php 
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 14:23:27 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 56
+Content-Type: application/json; charset=utf-8
+
+{"mensaje":"Estado actualizado.","estado":"en_progreso"}
+
+$ curl -X POST -H Authorization: Bearer <token> -d id=16 -d estado=en_revision http://localhost:8085/tarea_estado.php 
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 14:23:28 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 56
+Content-Type: application/json; charset=utf-8
+
+{"mensaje":"Estado actualizado.","estado":"en_revision"}
+
+## El aviso de RF-NOT-03 sigue llegando a los Administradores activos (ahora lo publica src/tareas.php)
++----+-----------------------+-------------------+--------------------------------------------------------------------------------------+---------------------+
+| id | correo                | tipo              | mensaje                                                                              | creada_en           |
++----+-----------------------+-------------------+--------------------------------------------------------------------------------------+---------------------+
+| 82 | a3-admin@prueba.test  | tarea_en_revision | La tarea #16 «Revision del hallazgo 3» está en revisión y espera tu aprobación.      | 2026-11-29 10:23:28 |
+| 83 | a3-admin2@prueba.test | tarea_en_revision | La tarea #16 «Revision del hallazgo 3» está en revisión y espera tu aprobación.      | 2026-11-29 10:23:28 |
++----+-----------------------+-------------------+--------------------------------------------------------------------------------------+---------------------+
+## El reporte del negocio sigue respondiendo (ahora en src/reportes_tareas.php)
+$ curl -H Authorization: Bearer <token> http://localhost:8085/reporte_tareas.php?desde=2026-11-29&hasta=2026-11-29 
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 14:23:28 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 468
+Content-Type: application/json; charset=utf-8
+
+{"reporte":"Tasa de finalización de tareas por usuario","pregunta":"En este período, ¿qué proporción de las tareas que creó cada usuario llegó a completarse, y cuántas siguen atascadas en revisión?","desde":"2026-11-29","hasta":"2026-11-29","alcance":"solo tus tareas","registros_resumidos":3,"filas":[{"usuario":"a3-beto@prueba.test","total":3,"pendientes":2,"en_progreso":0,"en_revision":1,"completadas":0,"porcentaje_completadas":0,"costo_completado":{}}]}
+
