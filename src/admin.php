@@ -93,3 +93,69 @@ function adm_cambiar_estado(int $actorId, int $id, string $accion): array
         return [200, ['mensaje' => 'Usuario reactivado.']];
     });
 }
+
+/**
+ * Pantalla «Usuarios»: un Administrador crea una cuenta con el rol que elija.
+ * La cuenta queda activa sin enlace de activación, porque la crea alguien de confianza.
+ * El registro de auditoría (usuario.crear) se escribe en la misma transacción. Devuelve [código HTTP, datos].
+ */
+function adm_crear_usuario(int $actorId, string $correo, string $password, string $rol): array
+{
+    $correo = trim(mb_strtolower($correo));
+    if (!correoValido($correo)) {
+        return [422, ['error' => 'Escribe un correo válido.']];
+    }
+    if ($error = errorPassword($password)) {
+        return [422, ['error' => $error]];
+    }
+    if (!in_array($rol, ADM_ROLES, true)) {
+        return [422, ['error' => 'Rol no válido. Usa administrador o estandar.']];
+    }
+    $pdo = db();
+    try {
+        return adm_en_transaccion($pdo, static function () use ($pdo, $actorId, $correo, $password, $rol): array {
+            $st = $pdo->prepare('SELECT id FROM usuarios WHERE correo = ?');
+            $st->execute([$correo]);
+            if ($st->fetch()) {
+                return [409, ['error' => 'Ese correo ya está registrado.']];
+            }
+            $pdo->prepare("INSERT INTO usuarios (correo, password_hash, rol, estado) VALUES (?, ?, ?, 'activo')")
+                ->execute([$correo, password_hash($password, PASSWORD_DEFAULT), $rol]);
+            $id = (int)$pdo->lastInsertId();
+            aud_registro($pdo)->registrar($actorId, 'usuario.crear', 'usuario', $id,
+                [], ['correo' => $correo, 'rol' => $rol, 'estado' => 'activo']);
+            return [201, ['mensaje' => 'Usuario creado.', 'id' => $id]];
+        });
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000') {
+            return [409, ['error' => 'Ese correo ya está registrado.']];   // dos altas a la vez del mismo correo
+        }
+        throw $e;
+    }
+}
+
+/**
+ * Pantalla «Usuarios»: un Administrador activa una cuenta que quedó pendiente
+ * (por ejemplo, si el correo de activación no llegó). Auditada como usuario.activar.
+ */
+function adm_activar_pendiente(int $actorId, int $id): array
+{
+    $pdo = db();
+    return adm_en_transaccion($pdo, static function () use ($pdo, $actorId, $id): array {
+        $st = $pdo->prepare('SELECT estado FROM usuarios WHERE id = ? FOR UPDATE');
+        $st->execute([$id]);
+        $u = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$u) {
+            return [404, ['error' => 'Usuario no encontrado.']];
+        }
+        if ($u['estado'] !== 'pendiente') {
+            return [409, ['error' => 'Solo se puede activar una cuenta pendiente.']];
+        }
+        $pdo->prepare("UPDATE usuarios SET estado = 'activo' WHERE id = ?")->execute([$id]);
+        $pdo->prepare("UPDATE tokens SET usado = 1 WHERE usuario_id = ? AND tipo = 'activacion' AND usado = 0")
+            ->execute([$id]);
+        aud_registro($pdo)->registrar($actorId, 'usuario.activar', 'usuario', $id,
+            ['estado' => 'pendiente'], ['estado' => 'activo']);
+        return [200, ['mensaje' => 'Cuenta activada.']];
+    });
+}
