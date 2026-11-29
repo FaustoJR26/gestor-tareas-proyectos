@@ -1,0 +1,63 @@
+Verificación de la Asignación 3 desde un clon limpio
+Fecha: 2026-11-29 10:31   Commit: d705953 docs(asignacion-3): bitácora de la auditoría y sección Pruebas del README
+$ git clone <repositorio> && cd gestor-tareas-proyectos
+$ copy .env.example .env
+$ docker compose up --build   (en segundo plano y con un nombre de proyecto aparte, para no tocar los volúmenes de desarrollo)
+
+== Frente 1: registro con activación por correo, con el correo saliendo por la cola ==
+  OK     registro muestra 'Cuenta creada'
+  OK     el correo de activación queda en la cola (pendiente)
+  OK     login antes de activar → 403
+  OK     abrir el enlace activa la cuenta
+  OK     el mismo enlace otra vez se rechaza
+  OK     login tras activar → 200
+== Frente 2: inicio y cierre de sesión; Estándar rechazado en operación de Administrador ==
+  OK     yo.php con token → 200
+  OK     Estándar en usuarios.php → 403
+  OK     Administrador en usuarios.php → 200
+  OK     tras logout el token → 401
+== Frente 3: recuperación de contraseña ==
+  OK     respuesta idéntica exista o no el correo
+  OK     restablecer con el código → 200
+  OK     el código otra vez → rechazo
+  OK     contraseña vieja → 401
+  OK     contraseña nueva → 200
+== Frente 4: Gestión de permisos ==
+  OK     crear solicitud → id 1
+  OK     aprobar → 200
+  OK     aprobar otra vez → 409
+  OK     rechazar sin motivo → 422
+  OK     rechazar con motivo → 200
+  OK     aprobar una rechazada → 409
+== Frente 5: módulo de negocio (Tareas) ==
+  OK     crear tarea → id 1
+  OK     pendiente → completada (prohibida) → 409
+  OK     pendiente → en_progreso → 200
+  OK     en_progreso → en_revision → 200
+  OK     RF-NOT-03: los 2 Administradores reciben el aviso
+== Frente 6: un documento sobrevive a docker compose down (sin -v) ==
+  OK     subir documento → id 1
+  $ docker compose down
+ Network verif-a3_default Removed 
+  volúmenes: verif-a3_datos_db verif-a3_datos_documentos 
+  $ docker compose up -d
+ Container verif-a3-app-1 Started 
+  OK     tras reiniciar, el documento sigue en el listado
+  OK     tras reiniciar, se descarga con su contenido
+== Correcciones de la Asignación 3 en la aplicación ==
+  OK     H1: id[]=1 → 422 JSON sin Warning ni rutas
+  OK     H2: creada_en (2026-11-29 10:31) = hora local de la app (2026-11-29 10:31)
+  OK     H5: rechazo con motivo en Windows-1252 → 200
+  OK     H5: motivo guardado en UTF-8
+  OK     H3: el Core no menciona tareas
+== CE-06: sin ningún Administrador activo ==
+  OK     Estándar crea solicitud sin Administradores → 201
+  OK     no se crea ninguna notificación
+
+Resultado: 36 OK, 0 fallas
+
+== Suite completa desde el clon limpio ==
+$ php bin\probar.php
+Time: 00:10.673, Memory: 10.00 MB
+
+OK (111 tests, 357 assertions)

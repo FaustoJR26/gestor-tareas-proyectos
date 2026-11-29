@@ -220,7 +220,11 @@ Están registrados con su evidencia porque cuentan cómo fue la sesión real.
    - **Cómo se detectó:** al ejecutarlas sobre el código sin corregir, como exige la asignación.
    - **Cómo se corrigió:** se quitaron, porque una prueba que pasa en los dos casos no detecta nada. En cada archivo quedó solo la que distingue.
 4. **El cambio a la regla de pruebas en `CLAUDE.md` quedó bloqueado.** Ver la nota del hallazgo 3.
+5. **La primera verificación desde el clon limpio dio 27 fallas que no eran de la aplicación.**
+   - **Qué pasó:** el script de verificación leía el cuerpo del correo con `mysql -N -B`, que escribe los saltos de línea como el texto `\n`. El enlace de activación salió con esa cola pegada, no se activó ninguna cuenta y todo lo demás falló en cadena (9 OK, 27 fallas). La suite, en cambio, pasaba (111).
+   - **Cómo se detectó:** «el mismo enlace otra vez se rechaza» daba OK mientras «abrir el enlace activa la cuenta» fallaba, así que el enlace estaba mal formado. Se confirmó extrayendo el enlace a mano.
+   - **Cómo se corrigió:** se cortó el enlace en la `\`, se borró el entorno de verificación y se repitió desde cero: 36 OK, 0 fallas.
 
 ## Verificación final
 
-Se comprobó desde un clon limpio, antes de crear el tag `asignacion-3`, que el proyecto levanta con el README, que los seis frentes pasan y que pasa la suite. Ver [verificacion-asignacion-3.txt](evidencias/verificacion-asignacion-3.txt).
+Se comprobó desde un clon limpio, antes de crear el tag `asignacion-3`, que el proyecto levanta con el README, que los seis frentes pasan (36 de 36 comprobaciones, incluidas las correcciones y CE-06) y que pasa la suite (`OK (111 tests, 357 assertions)`). Ver [verificacion-asignacion-3.txt](evidencias/verificacion-asignacion-3.txt); el script usado es [verificar_frentes.sh](evidencias/verificar_frentes.sh).
