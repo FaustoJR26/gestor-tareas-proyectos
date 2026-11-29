@@ -41,7 +41,8 @@ function doc_subir(PDO $db, int $usuarioId, ?array $archivo): array
         throw new DocumentoError('El archivo supera el máximo de 2 MB.', 422);
     }
 
-    $nombre = trim(preg_replace('/[\x00-\x1F\x7F]/', '', basename((string)$archivo['name'])));
+    // RD-07 (hallazgo 5): el nombre que envía el cliente también se normaliza a UTF-8
+    $nombre = trim(preg_replace('/[\x00-\x1F\x7F]/', '', basename(texto_utf8((string)$archivo['name']))));
     $nombre = mb_substr($nombre, 0, 190);
     $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
     if ($nombre === '' || !in_array($ext, DOC_EXTENSIONES, true)) {

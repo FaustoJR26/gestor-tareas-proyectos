@@ -1,0 +1,35 @@
+Hallazgo 5 - comprobación en la aplicación corregida (docker compose up -d --build), 2026-11-29 10:25
+$ curl -X POST -H Authorization: Bearer <token> --data-binary @/c/Users/Junio/AppData/Local/Temp/claude/cec40e702de09f85/20140ae4-ab0b-4304-ab1d-cb0b0bc8b955/scratchpad/motivo_latin1.txt http://localhost:8085/solicitud_rechazar.php 
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 14:25:26 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 55
+Content-Type: application/json; charset=utf-8
+
+{"mensaje":"Solicitud rechazada.","estado":"rechazada"}
+
++----+-----------+----------------------+
+| id | estado    | motivo_rechazo       |
++----+-----------+----------------------+
+| 22 | rechazada | Falta justificación  |
++----+-----------+----------------------+
++---------------------+-------------------------------------------------------------------------------------------+
+| tipo                | mensaje                                                                                   |
++---------------------+-------------------------------------------------------------------------------------------+
+| solicitud_rechazada | Tu solicitud de permiso #22 (eliminar_tareas) fue rechazada. Motivo: Falta justificación  |
++---------------------+-------------------------------------------------------------------------------------------+
+$ curl -X POST -H Authorization: Bearer <token> --data-binary @/c/Users/Junio/AppData/Local/Temp/claude/cec40e702de09f85/20140ae4-ab0b-4304-ab1d-cb0b0bc8b955/scratchpad/titulo_latin1.txt http://localhost:8085/tarea_crear.php 
+HTTP/1.1 201 Created
+Date: Sun, 29 Nov 2026 14:25:27 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 56
+Content-Type: application/json; charset=utf-8
+
+{"mensaje":"Tarea creada.","id":17,"estado":"pendiente"}
+
+## Documento cuyo nombre llega en Windows-1252 (filename=Revisi\xf3n.txt)
+$ cd <carpeta del archivo> && curl -X POST -H "Authorization: Bearer <token>" -F "archivo=@acta.txt;filename=Revisi\xf3n.txt" http://localhost:8085/documento_subir.php
+HTTP/1.1 201 Created
+{"mensaje":"Documento subido.","documento":{"id":4,"nombre":"Revisión.txt","tipo":"text\/plain","tamano":9,"subido_por":22,"subido_en":"2026-11-29 10:25:35"}}

@@ -13,7 +13,16 @@ function entrada(array $origen, string $clave, string $defecto = ''): string {
     if (!array_key_exists($clave, $origen)) {
         return $defecto;
     }
-    return is_string($origen[$clave]) ? $origen[$clave] : '';
+    return is_string($origen[$clave]) ? texto_utf8($origen[$clave]) : '';
+}
+
+/**
+ * RD-07 (hallazgo 5): todo texto que viene del cliente llega a la base en UTF-8.
+ * curl.exe desde PowerShell 5.1 o Git Bash envía Windows-1252 (ó = 0xF3); se convierte en vez de
+ * dejar que MySQL falle con "Incorrect string value" (500).
+ */
+function texto_utf8(string $texto): string {
+    return mb_check_encoding($texto, 'UTF-8') ? $texto : mb_convert_encoding($texto, 'UTF-8', 'Windows-1252');
 }
 
 function e(string $texto): string {

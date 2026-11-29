@@ -1,0 +1,25 @@
+Hallazgo 5 - prueba sobre el código ANTERIOR a la corrección (commit aeddc50 + solo el archivo de prueba; corrección guardada con git stash)
+$ php vendor/bin/phpunit tests/Hallazgo5CodificacionTest.php
+PHPUnit 11.5.57 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\phpunit.xml
+
+F                                                                   1 / 1 (100%)
+
+Time: 00:00.090, Memory: 8.00 MB
+
+There was 1 failure:
+
+1) Hallazgo5CodificacionTest::test_hallazgo5_rechazar_con_motivo_en_windows_1252_guarda_el_motivo_y_avisa
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'Falta justificación'
++'Falta justificaci?n'
+
+C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\tests\Hallazgo5CodificacionTest.php:53
+
+FAILURES!
+Tests: 1, Assertions: 1, Failures: 1.

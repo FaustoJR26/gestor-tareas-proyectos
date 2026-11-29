@@ -1,0 +1,45 @@
+Hallazgo 5 - Un texto que no es UTF-8 válido provoca un error 500 sin controlar (RD-07, RF-NOT-02)
+Commit auditado: aeddc50   Fecha local: 2026-11-29 10:23
+Cómo se detectó: al verificar el hallazgo 3 desde Git Bash, curl -d 'titulo=Revisión...' respondió 500.
+Git Bash y PowerShell 5.1 pasan el texto a curl.exe en la codificación de Windows (ó = byte 0xF3), no en UTF-8.
+
+## Notificaciones: rechazar una solicitud con un motivo con tilde (bytes Windows-1252)
+$ printf 'id=21&motivo=Falta justificaci\xf3n' > motivo.txt
+$ curl -X POST -H Authorization: Bearer <token> --data-binary @/c/Users/Junio/AppData/Local/Temp/claude/cec40e702de09f85/20140ae4-ab0b-4304-ab1d-cb0b0bc8b955/scratchpad/motivo_latin1.txt http://localhost:8085/solicitud_rechazar.php 
+HTTP/1.1 500 Internal Server Error
+Date: Sun, 29 Nov 2026 14:23:41 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 45
+Connection: close
+Content-Type: application/json; charset=utf-8
+
+{"error":"No se pudo procesar la solicitud."}
+
+Estado de la solicitud y aviso al solicitante (RF-NOT-02):
++----+-----------+----------------+
+| id | estado    | motivo_rechazo |
++----+-----------+----------------+
+| 21 | pendiente | NULL           |
++----+-----------+----------------+
++-------------------+
+| avisos_de_rechazo |
++-------------------+
+|                 0 |
++-------------------+
+## Módulo de negocio: crear una tarea con título con tilde
+$ printf 'titulo=Revisi\xf3n' > titulo.txt
+$ curl -X POST -H Authorization: Bearer <token> --data-binary @/c/Users/Junio/AppData/Local/Temp/claude/cec40e702de09f85/20140ae4-ab0b-4304-ab1d-cb0b0bc8b955/scratchpad/titulo_latin1.txt http://localhost:8085/tarea_crear.php 
+HTTP/1.1 500 Internal Server Error
+Date: Sun, 29 Nov 2026 14:23:43 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 45
+Connection: close
+Content-Type: application/json; charset=utf-8
+
+{"error":"No se pudo procesar la solicitud."}
+
+## Error real en el log del contenedor (no llega al cliente)
+app-1  | [Sun Nov 29 14:23:41.872741 2026] [php:notice] [pid 19:tid 19] [client 172.18.0.1:40490] SQLSTATE[HY000]: General error: 1366 Incorrect string value: '\\xF3n' for column 'motivo_rechazo' at row 1
+app-1  | [Sun Nov 29 14:23:43.056052 2026] [php:notice] [pid 20:tid 20] [client 172.18.0.1:43644] SQLSTATE[HY000]: General error: 1366 Incorrect string value: '\\xF3n' for column 'titulo' at row 1
