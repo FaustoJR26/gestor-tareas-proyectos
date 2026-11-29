@@ -663,9 +663,9 @@ curl.exe -H "Authorization: Bearer $TOKEN_A" "$BASE/reporte_tareas.php?desde=202
 
 Cada rango cuenta solo los registros creados en él, así que los dos resultados son distintos.
 
-## Pruebas automáticas (opcional, con XAMPP)
+## Pruebas
 
-La suite de PHPUnit se ejecuta fuera de Docker, con XAMPP (MySQL en `localhost`, usuario `root` sin contraseña):
+Un solo comando ejecuta **toda** la suite de PHPUnit desde un clon limpio. Se ejecuta fuera de Docker, con XAMPP (MySQL encendido en `localhost`, usuario `root` sin contraseña), en la carpeta del proyecto:
 
 ```
 php bin\probar.php
@@ -679,12 +679,35 @@ Crea la base `gestor_tareas_test` si no existe, importa las tablas y lanza PHPUn
 - `tests/NotificacionesTest.php`: una o más pruebas por cada criterio CN-00 a CN-11 de `docs/criterios-notificaciones-reportes.md` (RF-NOT-01 a 07).
 - `tests/ColaCorreosTest.php`: cola de correos, una o más pruebas por cada RF-NOT-08 a 13. El envío real se sustituye por una función que funciona o falla a propósito.
 - `tests/ReportesTest.php`: reportes, una o más pruebas por cada criterio CR-01 a CR-05 (RF-REP-01 a 05), con datos de fechas fijas en dos meses.
+- `tests/Hallazgo1EntradasTest.php`, `tests/Hallazgo2ZonaHorariaTest.php`, `tests/Hallazgo3CoreNegocioTest.php` y `tests/Hallazgo5CodificacionTest.php`: una prueba de regresión por cada hallazgo corregido en la Asignación 3 (ver `docs/bitacora-asignacion-3.md`).
 
 Si tu base `gestor_tareas_test` se creó con una versión anterior del proyecto y faltan columnas (por ejemplo `tareas.costo`), bórrala una vez; `bin\probar.php` la vuelve a crear completa:
 
 ```
 C:\xampp\mysql\bin\mysql.exe -u root -e "DROP DATABASE gestor_tareas_test"
 ```
+
+### Pruebas de regresión de la Asignación 3
+
+Cada prueba falla sobre el commit anterior a su corrección y pasa en el tag `asignacion-3`. Para comprobarlo (con la suite ya ejecutada una vez, para que exista `gestor_tareas_test`), toma el commit anterior a la corrección y agrégale solo el archivo de prueba:
+
+| Hallazgo | Commit de la corrección | Archivos de prueba |
+|---|---|---|
+| 1 | `70f448f` | `tests/Hallazgo1EntradasTest.php`, `tests/fixtures/hallazgo1_entrada_arreglo.php` |
+| 2 | `08632cb` | `tests/Hallazgo2ZonaHorariaTest.php` |
+| 3 | `aeddc50` | `tests/Hallazgo3CoreNegocioTest.php` |
+| 5 | `56f5ad1` | `tests/Hallazgo5CodificacionTest.php` |
+
+Ejemplo con el hallazgo 1, en un clon limpio (cambia el commit y los archivos para los demás; el último comando vuelve al tag y descarta los archivos agregados):
+
+```
+git checkout 70f448f~1
+git checkout 70f448f -- tests/Hallazgo1EntradasTest.php tests/fixtures/hallazgo1_entrada_arreglo.php
+php vendor/bin/phpunit tests/Hallazgo1EntradasTest.php
+git checkout -f asignacion-3
+```
+
+La salida real de cada comprobación (antes y después) está en `docs/evidencias/hallazgo-N-prueba-antes.txt` y `hallazgo-N-prueba-despues.txt`.
 
 ### Defectos
 
