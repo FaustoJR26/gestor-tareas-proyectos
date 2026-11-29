@@ -1,6 +1,12 @@
-# Gestor de tareas por proyecto (Práctica 5, Asignaciones 3 y 4)
+# Trazo — Gestor de tareas por proyecto (Práctica 5, Asignaciones 3 y 4)
 
-Programación III, ITLA, 2026-C-3. Stack: PHP 8, MySQL, PHPMailer (incluido en `vendor-manual/`), PHPUnit, Docker.
+> *Cada tarea en su lugar. Cada cambio, con firma.*
+
+Programación III, ITLA, 2026-C-3. Stack: PHP 8, MySQL, PHPMailer (incluido en `vendor-manual/`), PHPUnit, Docker. Propiedad de Silverpro.
+
+![Página de inicio de Trazo](docs/evidencias/capturas/landing-escritorio.png)
+
+La identidad visual (nombre, logo, paleta, tipografía y la firma de Silverpro) está documentada en [docs/marca.md](docs/marca.md).
 
 ## Contenedor
 
@@ -128,10 +134,11 @@ Si `SMTP_HOST` está vacío, el enviador avisa y no toca la cola. Cada correo se
 
 ## Interfaz web
 
-Toda la aplicación se usa también desde el navegador, sin `curl`. Entra en **http://localhost:8085** (lleva a `entrar.php`). Las pantallas llaman a los mismos servicios que los endpoints JSON, con los mismos permisos de `PERM_OPERACIONES`: el menú solo muestra lo que el usuario puede usar y una pantalla sin permiso responde 403. Los formularios llevan un token CSRF ligado a la sesión y, después de cada acción, la pantalla muestra un aviso con el resultado o el error.
+Toda la aplicación se usa también desde el navegador, sin `curl`. Entra en **http://localhost:8085**: sin sesión se ve la página de inicio de Trazo, con botones para iniciar sesión y registrarse; con sesión, la raíz lleva al panel. Las pantallas llaman a los mismos servicios que los endpoints JSON, con los mismos permisos de `PERM_OPERACIONES`: el menú solo muestra lo que el usuario puede usar y una pantalla sin permiso responde 403. Los formularios llevan un token CSRF ligado a la sesión y, después de cada acción, la pantalla muestra un aviso con el resultado o el error.
 
 | Pantalla | Ruta | Quién | Qué se hace |
 |---|---|---|---|
+| Página de inicio | `/` (`index.php`) | Todos | Presentación de Trazo; con sesión redirige al panel |
 | Entrar | `/entrar.php` | Todos | Iniciar sesión |
 | Crear cuenta | `/registro.php` | Todos | Registro de una cuenta Estándar; se activa con el enlace del correo |
 | Reenviar activación | `/reenviar.php` | Todos | Nuevo enlace de activación |
