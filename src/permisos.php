@@ -49,8 +49,18 @@ function perm_exigir(string $operacion): array
     if ($u === null) {
         ses_responder(['error' => SES_MSG_INVALIDA], 401);
     }
-    if ($exigido === 'administrador' && $u['rol'] !== 'administrador') {
+    if (!perm_permite($u, $operacion)) {
         ses_responder(['error' => 'No tienes permiso para realizar esta operación.'], 403);
     }
     return $u;
+}
+
+/** Lo mismo que perm_exigir, sin responder: para las vistas HTML (menú y pantallas). */
+function perm_permite(?array $u, string $operacion): bool
+{
+    if ($u === null) {
+        return false;
+    }
+    $exigido = PERM_OPERACIONES[$operacion] ?? 'administrador';
+    return $exigido !== 'administrador' || $u['rol'] === 'administrador';
 }

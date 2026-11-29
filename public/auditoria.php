@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/../src/permisos.php';
-require __DIR__ . '/../src/auditoria.php';
+require_once __DIR__ . '/../src/permisos.php';
+require_once __DIR__ . '/../src/auditoria.php';
 
 // RF-AUD-07: consulta del historial (solo lectura; no existe ningún endpoint que lo modifique o borre).
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
