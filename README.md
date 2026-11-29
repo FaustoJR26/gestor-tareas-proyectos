@@ -96,11 +96,25 @@ Se leen del archivo `.env`, que está en `.gitignore` y nunca se sube. `.env.exa
 
 ## Cómo funciona el correo
 
-Ninguna operación envía correo directamente. Registro, recuperación y restablecimiento forzado guardan el mensaje en la tabla `correos_en_cola` con estado `pendiente`. El correo sale cuando se ejecuta, aparte, el enviador:
+Ninguna operación envía correo directamente. Registro, recuperación y restablecimiento forzado guardan el mensaje en la tabla `correos_en_cola` con estado `pendiente`. El servicio `correos` de `docker-compose.yml` ejecuta el enviador cada 30 segundos, así que el correo sale solo. Para ver qué hace:
+
+```
+docker compose logs -f correos
+```
+
+También se puede ejecutar a mano, por ejemplo para enviar un solo correo:
 
 ```
 docker compose exec app php bin/enviar_correos.php
+docker compose exec app php bin/enviar_correos.php --id=ID_CORREO
 ```
+
+### Enviar con Gmail
+
+1. Activa la verificación en dos pasos de la cuenta y crea una **contraseña de aplicación** en https://myaccount.google.com/apppasswords.
+2. Escribe en tu `.env` (nunca en un archivo versionado): `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` y `SMTP_FROM` con tu dirección de Gmail, y `SMTP_PASS` con la contraseña de aplicación.
+3. Recrea los contenedores para que lean el `.env` nuevo (`restart` no basta): `docker compose up -d`.
+4. Registra un usuario y revisa `docker compose logs correos`: en menos de 30 segundos aparece `Correo N: enviado a ...`.
 
 Si no hay SMTP disponible (`SMTP_HOST` vacío), el enlace de activación se lee en la columna `cuerpo` de la tabla `correos_en_cola`:
 
@@ -111,6 +125,44 @@ sql "SELECT cuerpo FROM correos_en_cola WHERE asunto LIKE '%ctiv%' ORDER BY id D
 Abre ese enlace en el navegador (o con `curl.exe -i "<enlace>"`) para activar la cuenta.
 
 Si `SMTP_HOST` está vacío, el enviador avisa y no toca la cola. Cada correo se reintenta como máximo **3 veces**; después queda `fallido` con su último error. Ejecutarlo dos veces no duplica envíos. Detalles en «Notificaciones», apartado «Cola de correos».
+
+## Interfaz web
+
+Toda la aplicación se usa también desde el navegador, sin `curl`. Entra en **http://localhost:8085** (lleva a `entrar.php`). Las pantallas llaman a los mismos servicios que los endpoints JSON, con los mismos permisos de `PERM_OPERACIONES`: el menú solo muestra lo que el usuario puede usar y una pantalla sin permiso responde 403. Los formularios llevan un token CSRF ligado a la sesión y, después de cada acción, la pantalla muestra un aviso con el resultado o el error.
+
+| Pantalla | Ruta | Quién | Qué se hace |
+|---|---|---|---|
+| Entrar | `/entrar.php` | Todos | Iniciar sesión |
+| Crear cuenta | `/registro.php` | Todos | Registro de una cuenta Estándar; se activa con el enlace del correo |
+| Reenviar activación | `/reenviar.php` | Todos | Nuevo enlace de activación |
+| Olvidé mi contraseña | `/olvide_contrasena.php` y `/nueva_contrasena.php` | Todos | Pedir el código y definir la contraseña nueva con él |
+| Inicio | `/panel.php` | Con sesión | Resumen (tareas, en revisión, avisos sin leer, solicitudes, documentos) y accesos rápidos |
+| Tareas | `/gestion_tareas.php` | Con sesión | Crear tareas y listarlas por estado (el Estándar ve las suyas; el Administrador, todas) |
+| Detalle de tarea | `/tarea_detalle.php?id=N` | Dueño o Administrador | Cambiar el estado (solo las transiciones permitidas a su rol), fijar el costo, convertirlo a otra moneda y eliminar la tarea (con el permiso `eliminar_tareas`) |
+| Solicitudes | `/gestion_solicitudes.php` | Con sesión | Pedir el permiso `eliminar_tareas` y ver las propias; el Administrador aprueba o rechaza (con motivo) las pendientes |
+| Documentos | `/gestion_documentos.php` | Con sesión | Subir, descargar y eliminar documentos |
+| Notificaciones | `/mis_notificaciones.php` | Con sesión | Avisos leídos y no leídos, marcar como leídos, activar o desactivar el aviso por correo |
+| Reportes | `/ver_reportes.php` | Con sesión | Los dos reportes con rango de fechas (el Estándar ve solo lo suyo) |
+| Mi cuenta | `/mi_cuenta.php` | Con sesión | Cambiar la propia contraseña |
+| Usuarios | `/gestion_usuarios.php` | Administrador | Crear usuarios Administrador o Estándar, cambiar el rol, activar cuentas pendientes, desactivar, reactivar y forzar el restablecimiento de contraseña |
+| Cola de correos | `/ver_cola_correos.php` | Administrador | Estado, intentos y último error de cada correo |
+| Historial de auditoría | `/historial_auditoria.php` | Administrador | Ver sección «Auditoría» |
+
+### Crear usuarios Administrador y Estándar desde la web
+
+1. Entra con un Administrador. Si todavía no hay ninguno, crea el primero con los datos de ejemplo (abajo) o con el paso «Primer Administrador» de «Cómo provocar cada criterio».
+2. Menú **Administración → Usuarios → Nuevo usuario**: correo, contraseña inicial y rol (**Estándar** o **Administrador**).
+3. La cuenta queda **activa de inmediato**, sin enlace de activación, porque la crea un Administrador. El alta queda en el historial como `usuario.crear`.
+
+Una cuenta creada desde «Crear cuenta» queda pendiente hasta que se abre el enlace del correo. Si el correo no llega, un Administrador la activa en **Usuarios → Acciones → Activar cuenta** (queda en el historial como `usuario.activar`).
+
+### Datos de ejemplo
+
+`bin/datos_ejemplo.php` crea cuatro usuarios con la contraseña `Demo12345` (`demo-admin@ejemplo.test`, Administrador; `demo-ana@ejemplo.test`, `demo-beto@ejemplo.test` y `demo-carla@ejemplo.test`, Estándar) y provoca, por los endpoints reales, un evento de cada tipo para el historial de auditoría. Se puede ejecutar varias veces:
+
+```
+docker compose exec app php bin/datos_ejemplo.php
+```
 
 ## Cómo provocar cada criterio
 
@@ -697,6 +749,8 @@ Get-Content database\auditoria.sql -Raw | docker compose exec -T db sh -c 'MYSQL
 | `usuario.cambiar_rol` | `usuario` | `usuario_rol.php` (RF-AUD-04) | rol anterior → rol nuevo |
 | `usuario.desactivar` / `usuario.reactivar` | `usuario` | `usuario_estado.php` (RF-AUD-04) | `activo` ↔ `desactivado` |
 | `usuario.restablecer_contrasena` | `usuario` | `usuario_reset.php` (Administrador) o `restablecer.php` (el usuario con el código) (RF-AUD-05) | datos no secretos de la credencial + `iniciado_por` |
+| `usuario.crear` | `usuario` | Pantalla «Usuarios» → Nuevo usuario | `{}` → correo, rol, estado `activo` |
+| `usuario.activar` | `usuario` | Pantalla «Usuarios» → Activar cuenta | estado `pendiente` → `activo` |
 | `tarea.cambiar_estado` | `tarea` | `tarea_estado.php` (módulo de negocio, RD-03) | estado anterior → estado nuevo |
 
 ### Cómo provocar cada evento
