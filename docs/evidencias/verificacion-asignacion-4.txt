@@ -1,0 +1,109 @@
+Verificación de la Asignación 4 desde un clon limpio
+Fecha: 2026-11-29 10:46   Commit: ccdf190 test(auditoria): script de verificación de la Asignación 4 desde un clon limpio
+$ git clone <repositorio> && cd gestor-tareas-proyectos
+$ copy .env.example .env
+$ docker compose up --build   (en segundo plano y con un nombre de proyecto aparte)
+
+######## Seis frentes de la revisión acumulada + correcciones de la Asignación 3
+== Frente 1: registro con activación por correo, con el correo saliendo por la cola ==
+  OK     registro muestra 'Cuenta creada'
+  OK     el correo de activación queda en la cola (pendiente)
+  OK     login antes de activar → 403
+  OK     abrir el enlace activa la cuenta
+  OK     el mismo enlace otra vez se rechaza
+  OK     login tras activar → 200
+== Frente 2: inicio y cierre de sesión; Estándar rechazado en operación de Administrador ==
+  OK     yo.php con token → 200
+  OK     Estándar en usuarios.php → 403
+  OK     Administrador en usuarios.php → 200
+  OK     tras logout el token → 401
+== Frente 3: recuperación de contraseña ==
+  OK     respuesta idéntica exista o no el correo
+  OK     restablecer con el código → 200
+  OK     el código otra vez → rechazo
+  OK     contraseña vieja → 401
+  OK     contraseña nueva → 200
+== Frente 4: Gestión de permisos ==
+  OK     crear solicitud → id 1
+  OK     aprobar → 200
+  OK     aprobar otra vez → 409
+  OK     rechazar sin motivo → 422
+  OK     rechazar con motivo → 200
+  OK     aprobar una rechazada → 409
+== Frente 5: módulo de negocio (Tareas) ==
+  OK     crear tarea → id 1
+  OK     pendiente → completada (prohibida) → 409
+  OK     pendiente → en_progreso → 200
+  OK     en_progreso → en_revision → 200
+  OK     RF-NOT-03: los 2 Administradores reciben el aviso
+== Frente 6: un documento sobrevive a docker compose down (sin -v) ==
+  OK     subir documento → id 1
+  $ docker compose down
+ Network verif-a4_default Removed 
+  volúmenes: verif-a4_datos_db verif-a4_datos_documentos 
+  $ docker compose up -d
+ Container verif-a4-app-1 Started 
+  OK     tras reiniciar, el documento sigue en el listado
+  OK     tras reiniciar, se descarga con su contenido
+== Correcciones de la Asignación 3 en la aplicación ==
+  OK     H1: id[]=1 → 422 JSON sin Warning ni rutas
+  OK     H2: creada_en (2026-11-29 10:46) = hora local de la app (2026-11-29 10:46)
+  OK     H5: rechazo con motivo en Windows-1252 → 200
+  OK     H5: motivo guardado en UTF-8
+  OK     H3: el Core no menciona tareas
+== CE-06: sin ningún Administrador activo ==
+  OK     Estándar crea solicitud sin Administradores → 201
+  OK     no se crea ninguna notificación
+
+Resultado: 36 OK, 0 fallas
+
+######## Asignación 4: auditoría
+== Eventos auditados (README «Cómo provocar cada evento») ==
+  2 | admin@ejemplo.com | solicitud.aprobar | solicitud_permiso | 5 | {"estado": "pendiente", "permiso": "eliminar_tareas", "solicitante_id": 1} | {"estado": "aplicada", "permiso": "eliminar_tareas", "resuelto_por": 2, "solicitante_id": 1} | 2026-11-29 10:47:02
+  OK     RF-AUD-02 aprobar: pendiente → aplicada, actúa el Administrador
+  2 | admin@ejemplo.com | solicitud.rechazar | solicitud_permiso | 6 | {"estado": "pendiente", "permiso": "eliminar_tareas", "solicitante_id": 1} | {"estado": "rechazada", "permiso": "eliminar_tareas", "resuelto_por": 2, "motivo_rechazo": "No procede", "solicitante_id": 1} | 2026-11-29 10:47:03
+  OK     RF-AUD-02 rechazar: con el motivo
+  1 | ana@ejemplo.com | documento.subir | documento | 2 | {} | {"tipo": "text/plain", "nombre": "acta_verificacion.txt", "tamano": 15, "subido_por": 1} | 2026-11-29 10:47:04
+  OK     RF-AUD-03 subir: {} → nombre, tipo, tamaño, dueño
+  1 | ana@ejemplo.com | documento.eliminar | documento | 2 | {"nombre": "acta_verificacion.txt", "subido_por": 1, "eliminado_en": null} | {"nombre": "acta_verificacion.txt", "subido_por": 1, "eliminado_en": "2026-11-29 10:47:06"} | 2026-11-29 10:47:06
+  OK     RF-AUD-03 eliminar: eliminado_en null → fecha
+  2 | admin@ejemplo.com | usuario.cambiar_rol | usuario | 5 | {"rol": "estandar"} | {"rol": "administrador"} | 2026-11-29 10:47:07
+  OK     RF-AUD-04 rol: estandar → administrador
+  2 | admin@ejemplo.com | usuario.desactivar | usuario | 5 | {"estado": "activo"} | {"estado": "desactivado", "sesiones_cerradas": true} | 2026-11-29 10:47:08
+  2 | admin@ejemplo.com | usuario.reactivar | usuario | 5 | {"estado": "desactivado"} | {"estado": "activo"} | 2026-11-29 10:47:08
+  OK     RF-AUD-04 desactivar: activo → desactivado
+  OK     RF-AUD-04 reactivar: desactivado → activo
+  2 | admin@ejemplo.com | usuario.restablecer_contrasena | usuario | 5 | {"bloqueado_hasta": null, "intentos_fallidos": 0, "sesiones_abiertas": 0} | {"credencial": "anulada; el usuario define una nueva con el código enviado por la cola", "iniciado_por": "administrador", "bloqueado_hasta": null, "intentos_fallidos": 0, "sesiones_abiertas": 0} | 2026-11-29 10:47:10
+  OK     RF-AUD-05 forzado: actúa el Administrador, iniciado_por administrador
+  OK     RF-AUD-05 el usuario usa el código: actúa él, iniciado_por administrador
+  5 | carla@ejemplo.com | usuario.restablecer_contrasena | usuario | 5 | {"bloqueado_hasta": null, "intentos_fallidos": 0, "sesiones_abiertas": 0} | {"credencial": "nueva, definida por el usuario con el código", "iniciado_por": "propio_usuario", "bloqueado_hasta": null, "intentos_fallidos": 0, "sesiones_abiertas": 0} | 2026-11-29 10:47:13
+  OK     RF-AUD-05 propio: iniciado_por propio_usuario
+  OK     ningún registro contiene contraseña, hash ni código (encontrados: 0)
+  OK     RF-AUD-01: ningún registro con un campo vacío
+== Consulta (README «Cómo consultar el historial») ==
+  total=17  usuario_id=5 → 2  entidad=documento → 3  hoy → 17  enero 2025 → 0
+  OK     filtros con resultados distintos y correctos
+  OK     paginación: por_pagina=2 trae 2 registros
+  OK     Estándar → 403
+  OK     sin sesión → 401
+  OK     filtro inválido (rango invertido) → 422 sin trazas
+  OK     pantalla del historial: Estándar → 403
+  OK     pantalla del historial: Administrador → 200
+== Inmutabilidad (RF-AUD-06) ==
+  OK     UPDATE escrito a mano → ERROR 1644
+  OK     DELETE escrito a mano → ERROR 1644
+== Persistencia (RD-09): docker compose down (sin -v) y up -d ==
+  registros antes: 17
+ Network verif-a4_default Removed 
+ Container verif-a4-app-1 Started 
+  registros después: 17
+  OK     el historial sobrevive al reinicio
+  OK     y se sigue consultando
+
+Resultado: 23 OK, 0 fallas
+
+######## Suite completa desde el clon limpio
+$ php bin\probar.php
+Time: 00:17.174, Memory: 10.00 MB
+
+OK (137 tests, 527 assertions)
