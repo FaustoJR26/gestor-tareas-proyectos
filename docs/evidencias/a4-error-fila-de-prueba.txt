@@ -1,0 +1,13 @@
+Asignación 4 - error del agente: fila de prueba en el historial de la base de desarrollo
+Comando que ejecutó el agente para probar el trigger (todo en una línea, sin transacción):
+  UPDATE auditoria SET accion='x'; INSERT INTO auditoria (...) VALUES (1,'a','p','e',1,'{}','{}'); UPDATE auditoria SET accion='x' WHERE id>0;
+Salida: ERROR 1644 (45000) at line 1: El historial de auditoria no se puede modificar (RF-AUD-06).
+El INSERT sí se guardó, y el trigger de borrado impide quitarlo:
++----+------------+----------------+--------+---------+------------+----------------+-------------+---------------------+
+| id | usuario_id | usuario_correo | accion | entidad | entidad_id | valor_anterior | valor_nuevo | creado_en           |
++----+------------+----------------+--------+---------+------------+----------------+-------------+---------------------+
+|  1 |          1 | a              | p      | e       |          1 | {}             | {}          | 2026-11-29 14:34:07 |
++----+------------+----------------+--------+---------+------------+----------------+-------------+---------------------+
+$ DELETE FROM auditoria WHERE id = 1
+ERROR 1644 (45000) at line 1: El historial de auditoria no se puede borrar (RF-AUD-06).
+(creado_en está en UTC porque el cliente mysql no pasa por db(); los registros de la aplicación están en hora local)

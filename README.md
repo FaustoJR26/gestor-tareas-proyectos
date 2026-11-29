@@ -1,4 +1,4 @@
-# Gestor de tareas por proyecto (Práctica 5)
+# Gestor de tareas por proyecto (Práctica 5, Asignaciones 3 y 4)
 
 Programación III, ITLA, 2026-C-3. Stack: PHP 8, MySQL, PHPMailer (incluido en `vendor-manual/`), PHPUnit, Docker.
 
@@ -663,6 +663,151 @@ curl.exe -H "Authorization: Bearer $TOKEN_A" "$BASE/reporte_tareas.php?desde=202
 
 Cada rango cuenta solo los registros creados en él, así que los dos resultados son distintos.
 
+## Auditoría
+
+El historial de auditoría (pieza 6 del Core) guarda **quién cambió qué y cuándo**. Cada registro tiene el usuario que actuó (id y correo), la acción, la entidad, su identificador, la fecha y hora, el valor anterior y el valor nuevo (RF-AUD-01). La lógica vive en `src/auditoria.php`; la tabla, en `database/auditoria.sql`.
+
+### Decisiones de diseño
+
+| Decisión | Cómo se resolvió |
+|---|---|
+| Que nunca quede un cambio sin su registro | El registro se escribe **en la misma transacción** que el cambio. `AuditoriaMysql::registrar()` rechaza escribir si no hay una transacción abierta. Si el registro falla, el cambio se deshace. |
+| Valor anterior y nuevo | JSON (`valor_anterior`, `valor_nuevo`) con solo los campos relevantes. `{}` significa «no existía» (por ejemplo, al subir un documento). |
+| Nunca contraseñas ni códigos (RF-AUD-05) | Un filtro central, `aud_sin_sensibles()`, quita todo campo cuyo nombre contenga `password`, `contrasena`, `hash`, `codigo`, `token`, `secreto` o `clave`. Los restablecimientos guardan datos no secretos: intentos fallidos, bloqueo, sesiones abiertas e `iniciado_por`. |
+| Quién inició un restablecimiento | El código de recuperación guarda su origen (`tokens.origen`). `iniciado_por` es `propio_usuario` o `administrador`. |
+| RD-03: el Core no depende del negocio | El Core define la interfaz `RegistroAuditoria`. Los módulos la obtienen con `aud_registro($db)` y la llaman. `src/auditoria.php` no carga ni menciona ningún módulo. El módulo de Tareas la usa para auditar sus cambios de estado (`tarea.cambiar_estado`). |
+| Fecha y hora (RD-11) | `creado_en` lo pone MySQL con la zona de la conexión `db()`, la misma de toda la aplicación (America/Santo_Domingo, -04:00). |
+| Inmutabilidad (RF-AUD-06) | No existe ninguna función, endpoint ni pantalla que modifique o borre registros. Además, dos triggers (`auditoria_sin_modificar` y `auditoria_sin_borrar`) rechazan cualquier `UPDATE` o `DELETE`, incluso escrito a mano. La tabla no tiene clave foránea a `usuarios`, para que borrar un usuario no borre su historial. |
+| Persistencia (RD-09) | La tabla vive en el volumen `datos_db`: sobrevive a `docker compose down` (sin `-v`). |
+
+Si tu volumen de MySQL se creó antes de esta versión, crea la tabla y los triggers sin borrar datos:
+
+```
+Get-Content database\auditoria.sql -Raw | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -u root gestor_tareas'
+```
+
+### Acciones registradas
+
+| Acción | Entidad | Lo provoca | Valor anterior → valor nuevo |
+|---|---|---|---|
+| `solicitud.aprobar` | `solicitud_permiso` | `solicitud_aprobar.php` (RF-AUD-02) | estado `pendiente` → `aplicada`, con permiso, solicitante y `resuelto_por` |
+| `solicitud.rechazar` | `solicitud_permiso` | `solicitud_rechazar.php` (RF-AUD-02) | estado `pendiente` → `rechazada`, con el motivo |
+| `documento.subir` | `documento` | `documento_subir.php` (RF-AUD-03) | `{}` → nombre, tipo, tamaño, dueño |
+| `documento.eliminar` | `documento` | `documento_eliminar.php` (RF-AUD-03) | `eliminado_en: null` → fecha de eliminación |
+| `usuario.cambiar_rol` | `usuario` | `usuario_rol.php` (RF-AUD-04) | rol anterior → rol nuevo |
+| `usuario.desactivar` / `usuario.reactivar` | `usuario` | `usuario_estado.php` (RF-AUD-04) | `activo` ↔ `desactivado` |
+| `usuario.restablecer_contrasena` | `usuario` | `usuario_reset.php` (Administrador) o `restablecer.php` (el usuario con el código) (RF-AUD-05) | datos no secretos de la credencial + `iniciado_por` |
+| `tarea.cambiar_estado` | `tarea` | `tarea_estado.php` (módulo de negocio, RD-03) | estado anterior → estado nuevo |
+
+### Cómo provocar cada evento
+
+Usa las variables de «Cómo provocar cada criterio» (`$BASE`, `$TOKEN_A` de un Administrador, `$TOKEN_E` de un Estándar). Cambia los ids por los que devuelve cada comando. Para ver el último registro después de cada paso:
+
+```
+sql "SELECT id, usuario_correo, accion, entidad, entidad_id, valor_anterior, valor_nuevo, creado_en FROM auditoria ORDER BY id DESC LIMIT 1"
+```
+
+**1. Aprobar y rechazar una solicitud (RF-AUD-02).** El Estándar crea dos solicitudes; el Administrador aprueba la primera y rechaza la segunda:
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "permiso=eliminar_tareas" "$BASE/solicitud_crear.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A" -d "id=ID_SOLICITUD_1" "$BASE/solicitud_aprobar.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "permiso=eliminar_tareas" "$BASE/solicitud_crear.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A" -d "id=ID_SOLICITUD_2" -d "motivo=No procede" "$BASE/solicitud_rechazar.php"
+```
+
+**2. Subir y eliminar un documento (RF-AUD-03):**
+
+```
+Set-Content -Path acta.txt -Value "Acta de reunion"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -F "archivo=@acta.txt" "$BASE/documento_subir.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "id=ID_DOCUMENTO" "$BASE/documento_eliminar.php"
+```
+
+**3. Cambiar un rol, desactivar y reactivar un usuario (RF-AUD-04).** `ID_USUARIO` es otro usuario, no el Administrador que actúa:
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A" -d "id=ID_USUARIO" -d "rol=administrador" "$BASE/usuario_rol.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A" -d "id=ID_USUARIO" -d "accion=desactivar" "$BASE/usuario_estado.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A" -d "id=ID_USUARIO" -d "accion=reactivar" "$BASE/usuario_estado.php"
+```
+
+**4. Restablecer una contraseña como Administrador (RF-AUD-05).**
+- Al restablecer, queda un registro con `iniciado_por: administrador` y el Administrador como usuario que actuó.
+- Cuando el usuario usa el código, queda otro registro con él como usuario que actuó y el mismo `iniciado_por: administrador`.
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_A" -d "id=ID_USUARIO" "$BASE/usuario_reset.php"
+sql "SELECT cuerpo FROM correos_en_cola WHERE destinatario='correo-del-usuario@ejemplo.com' ORDER BY id DESC LIMIT 1\G"
+curl.exe -i -X POST -d "codigo=CODIGO" -d "password=Nueva12345" "$BASE/restablecer.php"
+```
+
+**5. Restablecer una contraseña como el propio usuario (RF-AUD-05).** El registro tiene `iniciado_por: propio_usuario`:
+
+```
+curl.exe -i -X POST -d "correo=correo-del-usuario@ejemplo.com" "$BASE/recuperar.php"
+sql "SELECT cuerpo FROM correos_en_cola WHERE destinatario='correo-del-usuario@ejemplo.com' ORDER BY id DESC LIMIT 1\G"
+curl.exe -i -X POST -d "codigo=CODIGO" -d "password=Otra123456" "$BASE/restablecer.php"
+```
+
+Comprueba que ningún registro contiene una contraseña ni un código. Cambia `CODIGO` por el código que usaste; las dos consultas deben dar 0:
+
+```
+sql "SELECT COUNT(*) FROM auditoria WHERE CONCAT(valor_anterior, valor_nuevo) LIKE '%Nueva12345%' OR CONCAT(valor_anterior, valor_nuevo) LIKE '%Otra123456%' OR CONCAT(valor_anterior, valor_nuevo) LIKE '%password%'"
+sql "SELECT COUNT(*) FROM auditoria WHERE CONCAT(valor_anterior, valor_nuevo) LIKE '%CODIGO%'"
+```
+
+### Cómo consultar el historial (RF-AUD-07)
+
+Solo el Administrador puede consultarlo.
+- **Filtros** (opcionales y combinables): `usuario_id`, `entidad`, `desde` y `hasta` (`AAAA-MM-DD`; el día `hasta` se incluye completo).
+- **Paginación:** `pagina` y `por_pagina` (de 1 a 100; por defecto 20).
+- **Respuesta:** trae `total`, `paginas` y `registros`, del más nuevo al más antiguo.
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/auditoria.php"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/auditoria.php?usuario_id=ID_USUARIO"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/auditoria.php?entidad=documento"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/auditoria.php?desde=2026-11-01&hasta=2026-11-30"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/auditoria.php?entidad=usuario&pagina=1&por_pagina=5"
+```
+
+Valores de `entidad`: `solicitud_permiso`, `documento`, `usuario`, `tarea`. Usa el mes actual en `desde` y `hasta` para ver lo que acabas de provocar; un rango de otro mes devuelve `total: 0`.
+
+Un **Estándar** recibe 403, también si llama al servicio directamente (RD-06). Sin sesión, la respuesta es 401:
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_E" "$BASE/auditoria.php"
+```
+
+Un **filtro inválido** responde 422 con un mensaje propio, sin trazas (RD-07, RD-08). Por ejemplo, una fecha mal formada, un rango invertido o un usuario no numérico:
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/auditoria.php?desde=01/11/2026"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/auditoria.php?desde=2026-12-01&hasta=2026-11-01"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/auditoria.php?usuario_id=abc"
+```
+
+### Pantalla «Historial de auditoría»
+
+1. Abre http://localhost:8085/entrar.php e inicia sesión con un Administrador.
+2. En el menú, entra en **Historial de auditoría**. El menú de un Estándar no la muestra, y si escribe la dirección recibe 403.
+3. Filtra por usuario, entidad y rango de fechas. **Limpiar** quita los filtros.
+4. **Ver cambios** muestra el valor anterior y el nuevo lado a lado, y resalta lo que cambió.
+
+### Inmutabilidad (RF-AUD-06)
+
+Ni la aplicación ni una consulta escrita a mano pueden modificar o borrar el historial. MySQL responde `ERROR 1644 (45000)`:
+
+```
+sql "UPDATE auditoria SET accion='otra' WHERE id=1"
+sql "DELETE FROM auditoria WHERE id=1"
+```
+
+### Persistencia (RD-09)
+
+Ejecuta `docker compose down` (sin `-v`) y después `docker compose up -d`. Vuelve a consultar `auditoria.php`: los registros siguen ahí.
+
 ## Pruebas
 
 Un solo comando ejecuta **toda** la suite de PHPUnit desde un clon limpio. Se ejecuta fuera de Docker, con XAMPP (MySQL encendido en `localhost`, usuario `root` sin contraseña), en la carpeta del proyecto:
@@ -679,6 +824,7 @@ Crea la base `gestor_tareas_test` si no existe, importa las tablas y lanza PHPUn
 - `tests/NotificacionesTest.php`: una o más pruebas por cada criterio CN-00 a CN-11 de `docs/criterios-notificaciones-reportes.md` (RF-NOT-01 a 07).
 - `tests/ColaCorreosTest.php`: cola de correos, una o más pruebas por cada RF-NOT-08 a 13. El envío real se sustituye por una función que funciona o falla a propósito.
 - `tests/ReportesTest.php`: reportes, una o más pruebas por cada criterio CR-01 a CR-05 (RF-REP-01 a 05), con datos de fechas fijas en dos meses.
+- `tests/AuditoriaTest.php`: historial de auditoría (Asignación 4), una prueba por cada tipo de evento (RF-AUD-02 a 05) que verifica todos los campos, una de que un Estándar no consulta el historial, dos de inmutabilidad (código y triggers), y filtros, último día del rango, filtros inválidos, paginación y atomicidad.
 - `tests/Hallazgo1EntradasTest.php`, `tests/Hallazgo2ZonaHorariaTest.php`, `tests/Hallazgo3CoreNegocioTest.php` y `tests/Hallazgo5CodificacionTest.php`: una prueba de regresión por cada hallazgo corregido en la Asignación 3 (ver `docs/bitacora-asignacion-3.md`).
 
 Si tu base `gestor_tareas_test` se creó con una versión anterior del proyecto y faltan columnas (por ejemplo `tareas.costo`), bórrala una vez; `bin\probar.php` la vuelve a crear completa:

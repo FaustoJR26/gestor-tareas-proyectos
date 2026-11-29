@@ -1,0 +1,48 @@
+Asignación 4 - registro de auditoría usado en el paralelo con git (base de desarrollo)
+*************************** 1. row ***************************
+            id: 6
+    usuario_id: 19
+usuario_correo: a3-admin@prueba.test
+        accion: usuario.cambiar_rol
+       entidad: usuario
+    entidad_id: 22
+valor_anterior: {"rol": "estandar"}
+   valor_nuevo: {"rol": "administrador"}
+     creado_en: 2026-11-29 10:41:22
+
+Commit usado en el paralelo:
+$ git show --stat --format=fuller 39f302b
+commit 39f302babd04c453442362827c5627c0a7963ae2
+Author:     FaustoJR26 <20251192@itla.edu.do>
+AuthorDate: Sun Nov 29 10:39:15 2026 -0400
+Commit:     FaustoJR26 <20251192@itla.edu.do>
+CommitDate: Sun Nov 29 10:39:15 2026 -0400
+
+    feat(auditoria): auditar solicitudes, documentos, usuarios y contraseñas (RF-AUD-02 a 05)
+    
+    Cada registro se escribe en la misma transacción que el cambio:
+    - RF-AUD-02: sol_aprobar / sol_rechazar.
+    - RF-AUD-03: doc_subir / doc_eliminar (doc_subir recibe la función que mueve el archivo).
+    - RF-AUD-04: adm_cambiar_rol (ahora recibe quién actúa) y adm_cambiar_estado.
+    - RF-AUD-05: rec_forzar (Administrador) y rec_restablecer (usuario), con iniciado_por;
+      nunca la contraseña, el hash ni el código.
+    - RD-03: el módulo de Tareas usa la interfaz del Core para auditar sus cambios de estado.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ public/usuario_reset.php |   4 +-
+ public/usuario_rol.php   |   4 +-
+ src/admin.php            | 101 ++++++++++++++++++++++++++++++-----------------
+ src/documentos.php       |  50 ++++++++++++++++++++---
+ src/recuperacion.php     |  41 ++++++++++++++++---
+ src/solicitudes.php      |  12 ++++++
+ src/tareas.php           |   7 ++++
+ 7 files changed, 168 insertions(+), 51 deletions(-)
+
+$ git cat-file -p 39f302b
+tree 8122d7ff76cf2a35196eed439beb841dc881c315
+parent 96986441fc19bb74274b8589cd8ecf6f55fa4826
+author FaustoJR26 <20251192@itla.edu.do> 1795963155 -0400
+committer FaustoJR26 <20251192@itla.edu.do> 1795963155 -0400
+
+feat(auditoria): auditar solicitudes, documentos, usuarios y contraseñas (RF-AUD-02 a 05)

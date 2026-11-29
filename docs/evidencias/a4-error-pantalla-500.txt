@@ -1,0 +1,8 @@
+Asignación 4 - error del agente: la pantalla del historial respondía 500
+Navegador: GET http://localhost:8085/historial_auditoria.php -> HTTP 500 (página en blanco)
+$ docker compose logs app | grep -i fatal
+app-1  | [Sun Nov 29 14:41:38.541411 2026] [php:error] [pid 20:tid 20] [client 172.18.0.1:43416] PHP Fatal error:  Cannot redeclare aud_registro() (previously declared in /var/www/html/src/auditoria.php:63) in /var/www/html/src/auditoria.php on line 63
+
+Causa: public/historial_auditoria.php cargaba src/auditoria.php con require, y src/admin.php ya lo había cargado con require_once.
+Corrección: require_once en las páginas nuevas (commit 6b2d076). Después: HTTP 200 y la tabla con los registros.
+Nota: el error no se vio en la respuesta (página en blanco, sin ruta) gracias a la corrección del hallazgo 1 de la Asignación 3.
