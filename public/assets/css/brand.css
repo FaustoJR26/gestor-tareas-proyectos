@@ -1,0 +1,200 @@
+/*
+ * Trazo — identidad visual (marca hermana de Silverpro).
+ * Todas las decisiones de marca viven aquí como variables CSS; ver docs/marca.md.
+ * Se carga después de Bootstrap 5.3 y ajusta sus variables.
+ */
+
+:root {
+  /* Base: negro, grafito y plata */
+  --trz-negro: #0E0E10;
+  --trz-grafito: #1C1C21;
+  --trz-pizarra: #2A2B31;
+  --trz-plata: #C9CCD3;
+  --trz-plata-oscura: #6B7079;
+  --trz-niebla: #F4F5F7;
+  --trz-blanco: #FFFFFF;
+
+  /* Acento único: azul acero */
+  --trz-acento: #3A6EA5;          /* sobre fondos claros: 5,1:1 con blanco */
+  --trz-acento-hover: #2F5A88;
+  --trz-acento-claro: #7FA6D1;    /* sobre fondos oscuros: 7,6:1 con el negro */
+  --trz-acento-suave: #E6EEF7;
+
+  /* Estados */
+  --trz-exito: #2E7D5B;
+  --trz-alerta: #B7791F;
+  --trz-error: #B23B3B;
+
+  /* Tipografía */
+  --trz-fuente-titulos: "Manrope", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --trz-fuente-texto: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+
+  /* Formas */
+  --trz-radio: .75rem;
+  --trz-sombra: 0 1px 3px rgba(14, 14, 16, .08), 0 8px 24px -12px rgba(14, 14, 16, .12);
+
+  /* Bootstrap con la paleta de la marca */
+  --bs-primary: var(--trz-acento);
+  --bs-primary-rgb: 58, 110, 165;
+  --bs-success: var(--trz-exito);
+  --bs-success-rgb: 46, 125, 91;
+  --bs-warning-rgb: 183, 121, 31;
+  --bs-danger: var(--trz-error);
+  --bs-danger-rgb: 178, 59, 59;
+  --bs-dark-rgb: 14, 14, 16;
+  --bs-link-color: var(--trz-acento);
+  --bs-link-color-rgb: 58, 110, 165;
+  --bs-link-hover-color: var(--trz-acento-hover);
+  --bs-link-hover-color-rgb: 47, 90, 136;
+  --bs-body-font-family: var(--trz-fuente-texto);
+  --bs-body-color: var(--trz-grafito);
+  --bs-border-radius: .5rem;
+  --bs-focus-ring-color: rgba(58, 110, 165, .35);
+}
+
+body { font-family: var(--trz-fuente-texto); color: var(--trz-grafito); background: var(--trz-niebla); }
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .navbar-brand, .cifra { font-family: var(--trz-fuente-titulos); letter-spacing: -.01em; }
+
+/* Botones y componentes con el acento */
+.btn-primary {
+  --bs-btn-bg: var(--trz-acento); --bs-btn-border-color: var(--trz-acento);
+  --bs-btn-hover-bg: var(--trz-acento-hover); --bs-btn-hover-border-color: var(--trz-acento-hover);
+  --bs-btn-active-bg: var(--trz-acento-hover); --bs-btn-active-border-color: var(--trz-acento-hover);
+  --bs-btn-disabled-bg: var(--trz-acento); --bs-btn-disabled-border-color: var(--trz-acento);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--trz-acento); --bs-btn-border-color: var(--trz-acento);
+  --bs-btn-hover-bg: var(--trz-acento); --bs-btn-hover-border-color: var(--trz-acento);
+  --bs-btn-active-bg: var(--trz-acento-hover); --bs-btn-active-border-color: var(--trz-acento-hover);
+}
+.btn-dark { --bs-btn-bg: var(--trz-negro); --bs-btn-border-color: var(--trz-negro); }
+.btn-plata {
+  --bs-btn-color: var(--trz-negro); --bs-btn-bg: var(--trz-plata); --bs-btn-border-color: var(--trz-plata);
+  --bs-btn-hover-color: var(--trz-negro); --bs-btn-hover-bg: #DADCE1; --bs-btn-hover-border-color: #DADCE1;
+  --bs-btn-active-bg: #B9BDC6; --bs-btn-active-border-color: #B9BDC6;
+}
+.text-bg-primary { background-color: var(--trz-acento) !important; }
+.text-acento { color: var(--trz-acento) !important; }
+.bg-negro { background-color: var(--trz-negro) !important; }
+.progress-bar.bg-success { background-color: var(--trz-exito) !important; }
+.page-item.active .page-link { background-color: var(--trz-acento); border-color: var(--trz-acento); }
+.form-check-input:checked { background-color: var(--trz-acento); border-color: var(--trz-acento); }
+
+/* Foco siempre visible (accesibilidad) */
+:focus-visible { outline: 3px solid var(--trz-acento-claro); outline-offset: 2px; }
+.btn:focus-visible, .form-control:focus, .form-select:focus { box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color); }
+
+/* ---------- Logo ---------- */
+.trz-logo { display: inline-flex; align-items: center; gap: .55rem; text-decoration: none; }
+.trz-logo svg { width: 2rem; height: 2rem; flex: none; }
+.trz-logo .trz-nombre { font-family: var(--trz-fuente-titulos); font-weight: 700; font-size: 1.35rem; letter-spacing: .02em; line-height: 1; }
+.trz-logo--claro { color: var(--trz-negro); }
+.trz-logo--oscuro { color: var(--trz-niebla); }
+
+/* ---------- Panel interno ---------- */
+.trz-navbar { background: var(--trz-negro); border-bottom: 1px solid var(--trz-pizarra); }
+.trz-navbar .nav-link { color: var(--trz-plata); }
+.trz-navbar .nav-link:hover, .trz-navbar .nav-link:focus { color: var(--trz-blanco); }
+.trz-navbar .nav-link { white-space: nowrap; }
+.trz-usuario { display: inline-block; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+@media (min-width: 1200px) and (max-width: 1399.98px) { .trz-navbar .nav-link { padding-left: .45rem; padding-right: .45rem; font-size: .95rem; } .trz-usuario { display: none; } }
+.trz-navbar .nav-link.active { color: var(--trz-blanco); box-shadow: inset 0 -2px 0 var(--trz-acento-claro); }
+.tarjeta { border: 0; border-radius: var(--trz-radio); box-shadow: var(--trz-sombra); background: var(--trz-blanco); }
+.tabla-auditoria td, .tabla-auditoria th, .table td, .table th { vertical-align: middle; }
+.estado-vacio { padding: 3rem 1rem; color: var(--trz-plata-oscura); }
+pre.valor { white-space: pre-wrap; word-break: break-word; margin: 0; font-size: .85rem; }
+.cifra { font-size: 1.75rem; font-weight: 700; line-height: 1; }
+.trz-contenido { min-height: calc(100vh - 9rem); }
+
+/* ---------- Pantallas de acceso (entrar, registro, activación, recuperación) ---------- */
+.trz-acceso {
+  min-height: 100vh;
+  background:
+    radial-gradient(60rem 30rem at 110% -10%, rgba(58, 110, 165, .12), transparent 60%),
+    radial-gradient(40rem 25rem at -10% 110%, rgba(201, 204, 211, .35), transparent 60%),
+    var(--trz-niebla);
+}
+.trz-acceso .card { border: 0; border-radius: 1rem; box-shadow: var(--trz-sombra); }
+
+/* ---------- Pie con la firma ---------- */
+.trz-pie { color: var(--trz-plata-oscura); font-size: .85rem; }
+.trz-pie a { color: inherit; }
+.trz-firma { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; }
+.trz-firma img { height: 1.6rem; width: auto; opacity: .5; }
+.trz-pie--oscuro { background: var(--trz-negro); color: var(--trz-plata); }
+
+/*
+ * Marca de agua de Silverpro: tenue, en la esquina inferior derecha, nunca intercepta clics
+ * ni tapa contenido (queda detrás). Para quitarla o ajustarla basta con esta regla.
+ */
+.watermark-silverpro {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1rem;
+  width: clamp(120px, 16vw, 220px);
+  height: auto;
+  opacity: .05;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+main, .trz-acceso > .container, .trz-landing > section, .trz-landing > header, .trz-landing > footer { position: relative; z-index: 1; }
+/* Impresión (por ejemplo, la pantalla Reportes): sin menú ni formularios; el pie con la firma se conserva. */
+@media print {
+  .watermark-silverpro { opacity: .06; }
+  .trz-navbar, .btn, form { display: none !important; }
+  .tarjeta { box-shadow: none; border: 1px solid #DDD; }
+}
+
+/* ---------- Landing ---------- */
+.trz-landing { background: var(--trz-niebla); overflow-x: hidden; }
+.trz-landing .navbar { background: rgba(14, 14, 16, .92); backdrop-filter: blur(8px); }
+.trz-hero {
+  background:
+    radial-gradient(50rem 28rem at 85% 10%, rgba(58, 110, 165, .35), transparent 60%),
+    linear-gradient(180deg, var(--trz-negro), var(--trz-grafito));
+  color: var(--trz-niebla);
+}
+.trz-hero .lead { color: var(--trz-plata); }
+.trz-hero h1 { font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.trz-hero h1 span { color: var(--trz-acento-claro); }
+.trz-etiqueta { display: inline-block; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--trz-acento-claro); border: 1px solid rgba(127, 166, 209, .4); border-radius: 999px; padding: .3rem .8rem; }
+.trz-seccion-titulo { font-weight: 800; letter-spacing: -.02em; }
+.trz-sobretitulo { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--trz-acento); font-weight: 600; }
+
+/* Mockup del tablero (solo HTML/CSS) */
+.trz-mockup { background: #15161A; border: 1px solid var(--trz-pizarra); border-radius: 1rem; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6); overflow: hidden; }
+.trz-mockup__barra { display: flex; gap: .4rem; padding: .7rem .9rem; border-bottom: 1px solid var(--trz-pizarra); align-items: center; }
+.trz-mockup__barra i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--trz-pizarra); display: inline-block; }
+.trz-mockup__columnas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; padding: .9rem; }
+.trz-mockup__col h6 { font-size: .7rem; color: var(--trz-plata); text-transform: uppercase; letter-spacing: .08em; margin-bottom: .5rem; display: flex; justify-content: space-between; font-family: var(--trz-fuente-texto); }
+.trz-ficha { background: var(--trz-grafito); border: 1px solid var(--trz-pizarra); border-radius: .5rem; padding: .55rem; margin-bottom: .5rem; }
+.trz-ficha b { display: block; height: .45rem; border-radius: 999px; background: #3B3D45; margin-bottom: .4rem; }
+.trz-ficha b.corta { width: 60%; }
+.trz-ficha em { display: inline-block; height: .4rem; width: 2.2rem; border-radius: 999px; }
+.trz-ficha.activa { border-color: var(--trz-acento-claro); animation: trz-latido 3.2s ease-in-out infinite; }
+@keyframes trz-latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(127, 166, 209, 0); } 50% { box-shadow: 0 0 0 4px rgba(127, 166, 209, .18); } }
+
+.trz-caracteristica { height: 100%; padding: 1.5rem; border-radius: var(--trz-radio); background: var(--trz-blanco); box-shadow: var(--trz-sombra); transition: transform .25s ease, box-shadow .25s ease; }
+.trz-caracteristica:hover { transform: translateY(-4px); box-shadow: 0 16px 32px -16px rgba(14, 14, 16, .25); }
+.trz-caracteristica .icono { width: 2.75rem; height: 2.75rem; border-radius: .7rem; display: grid; place-items: center; background: var(--trz-acento-suave); color: var(--trz-acento); font-size: 1.3rem; margin-bottom: 1rem; }
+.trz-paso { counter-increment: paso; position: relative; padding-left: 3.5rem; }
+.trz-paso::before { content: counter(paso); position: absolute; left: 0; top: 0; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--trz-negro); color: var(--trz-niebla); display: grid; place-items: center; font-family: var(--trz-fuente-titulos); font-weight: 700; }
+.trz-pasos { counter-reset: paso; }
+.trz-cifra-grande { font-family: var(--trz-fuente-titulos); font-weight: 800; font-size: 2.5rem; color: var(--trz-negro); line-height: 1; }
+.trz-cta { background: linear-gradient(135deg, var(--trz-negro), var(--trz-pizarra)); color: var(--trz-niebla); border-radius: 1.25rem; }
+
+/* Animación de entrada, suave y solo si el usuario no pidió reducir el movimiento */
+@media (prefers-reduced-motion: no-preference) {
+  .trz-aparecer { animation: trz-aparecer .7s ease both; }
+  .trz-aparecer.d1 { animation-delay: .1s; } .trz-aparecer.d2 { animation-delay: .2s; } .trz-aparecer.d3 { animation-delay: .3s; }
+  /* Solo movimiento: si el navegador pausa la animación, el contenido igual queda visible. */
+  @keyframes trz-aparecer { from { transform: translateY(14px); } to { transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) { .trz-ficha.activa { animation: none; } }
+
+/* Teléfonos: el tablero de muestra pasa a 2 columnas */
+@media (max-width: 575.98px) {
+  .trz-mockup__columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trz-hero h1 { font-size: 2.4rem; }
+}

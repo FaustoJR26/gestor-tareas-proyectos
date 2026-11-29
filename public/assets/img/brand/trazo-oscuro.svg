@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 64" width="236" height="64" role="img" aria-label="Trazo">
+  <title>Trazo</title>
+  
+  <rect x="6" y="6" width="52" height="52" rx="14" fill="none" stroke="#C9CCD3" stroke-width="3"/>
+  <path d="M18 33.5 L27.5 43 L50 16" fill="none" stroke="#7FA6D1" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 16 L58.5 6.5" fill="none" stroke="#7FA6D1" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+  <text x="78" y="43" font-family="Manrope, 'Segoe UI', Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="1" fill="#F4F5F7">trazo</text>
+</svg>
