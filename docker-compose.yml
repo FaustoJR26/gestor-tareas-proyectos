@@ -10,6 +10,17 @@ services:
       db:
         condition: service_healthy
 
+  # Procesador de la cola de correos (RF-NOT-09): ejecuta bin/enviar_correos.php cada 30 segundos.
+  # Usa la misma imagen y el mismo .env que app. Si SMTP_HOST está vacío, solo avisa y no toca la cola.
+  correos:
+    build: .
+    env_file: .env
+    command: ["sh", "-c", "while true; do php bin/enviar_correos.php; sleep 30; done"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: mysql:8.0
     environment:
