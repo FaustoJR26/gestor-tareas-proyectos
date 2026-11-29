@@ -5,28 +5,85 @@
  * Toda salida de datos pasa por e() (htmlspecialchars).
  */
 
-function cabecera(string $titulo): void { web_tomar_aviso(); ?>
+/* ---------- Marca (docs/marca.md) ---------- */
+
+const MARCA_NOMBRE = 'Trazo';
+const MARCA_DESCRIPCION = 'Gestor de tareas por proyecto';
+const MARCA_ESLOGAN = 'Cada tarea en su lugar. Cada cambio, con firma.';
+const MARCA_PROPIEDAD = 'Propiedad de Silverpro · Programación III · ITLA';
+
+/** Documento HTML hasta <body>: fuentes, Bootstrap, iconos, brand.css y favicon. Un solo lugar para todas las páginas. */
+function web_head(string $titulo, string $claseBody = ''): void { ?>
 <!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($titulo) ?> - Gestor de tareas</title>
+<title><?= e($titulo) ?> · <?= e(MARCA_NOMBRE) ?></title>
+<meta name="description" content="<?= e(MARCA_NOMBRE . ': ' . MARCA_DESCRIPCION . '. ' . MARCA_ESLOGAN) ?>">
+<meta name="theme-color" content="#0E0E10">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="assets/css/brand.css" rel="stylesheet">
 </head>
-<body class="bg-light">
-<div class="container py-5" style="max-width: 480px;">
-<p class="text-center mb-4"><a href="entrar.php" class="text-decoration-none text-dark fw-semibold fs-5"><i class="bi bi-kanban me-2"></i>Gestor de tareas</a></p>
-<h1 class="h4 mb-4"><?= e($titulo) ?></h1>
-<?php web_mostrar_avisos(); }
+<body<?= $claseBody !== '' ? ' class="' . e($claseBody) . '"' : '' ?>>
+<?php }
 
-function pie(): void { ?>
-</div>
+/** Cierre del documento con el JavaScript de Bootstrap. */
+function web_cierre(): void { ?>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
 <?php }
+
+/** Logo de Trazo en línea (isotipo + nombre). $variante: 'claro' (para fondo claro) u 'oscuro' (para fondo oscuro). */
+function web_logo(string $variante = 'claro', string $href = 'index.php'): string
+{
+    [$marco, $trazo] = $variante === 'oscuro' ? ['#C9CCD3', '#7FA6D1'] : ['#1C1C21', '#3A6EA5'];
+    return '<a href="' . e($href) . '" class="trz-logo trz-logo--' . ($variante === 'oscuro' ? 'oscuro' : 'claro') . '" aria-label="' . e(MARCA_NOMBRE) . ', inicio">'
+        . '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
+        . '<rect x="6" y="6" width="52" height="52" rx="14" fill="none" stroke="' . $marco . '" stroke-width="3"/>'
+        . '<path d="M18 33.5 L27.5 43 L50 16" fill="none" stroke="' . $trazo . '" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>'
+        . '<path d="M50 16 L58.5 6.5" fill="none" stroke="' . $trazo . '" stroke-width="2" stroke-linecap="round" opacity=".55"/>'
+        . '</svg><span class="trz-nombre">trazo</span></a>';
+}
+
+/** Marca de agua de Silverpro (decorativa: alt vacío, sin clics). Se controla con .watermark-silverpro en brand.css. */
+function web_marca_agua(): string
+{
+    return '<img src="assets/img/brand/silverpro-oscuro.png" alt="" aria-hidden="true" class="watermark-silverpro">';
+}
+
+/** Firma del pie: logo de Silverpro pequeño y el texto de propiedad. $fondo: 'claro' u 'oscuro'. */
+function web_firma(string $fondo = 'claro'): string
+{
+    $logo = $fondo === 'oscuro' ? 'silverpro-blanco.png' : 'silverpro-oscuro.png';
+    return '<span class="trz-firma"><img src="assets/img/brand/' . $logo . '" alt="Silverpro">'
+        . '<span>' . e(MARCA_PROPIEDAD) . '</span></span>';
+}
+
+/* ---------- Pantallas de acceso (entrar, registro, activación, recuperación) ---------- */
+
+function cabecera(string $titulo): void {
+    web_tomar_aviso();
+    web_head($titulo, 'trz-acceso');
+    ?>
+<div class="container py-5" style="max-width: 460px;">
+<p class="text-center mb-4"><?= web_logo('claro') ?></p>
+<h1 class="h4 mb-4 text-center"><?= e($titulo) ?></h1>
+<?php web_mostrar_avisos(); }
+
+function pie(): void { ?>
+<footer class="trz-pie text-center mt-5"><?= web_firma('claro') ?></footer>
+</div>
+<?= web_marca_agua() ?>
+<?php web_cierre(); }
 
 /* ---------- Sesión y permisos en las pantallas ---------- */
 
@@ -200,29 +257,11 @@ function cabecera_panel(string $titulo, array $usuario, string $activo = ''): vo
     } catch (Throwable $e) {
         error_log($e->getMessage());
     }
+    web_head($titulo);
     ?>
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($titulo) ?> - Gestor de tareas</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<style>
-  body { background: #f4f6f9; }
-  .navbar-brand { font-weight: 600; letter-spacing: .2px; }
-  .tarjeta { border: 0; border-radius: .75rem; box-shadow: 0 1px 3px rgba(16,24,40,.08); }
-  .tabla-auditoria td, .tabla-auditoria th, .table td, .table th { vertical-align: middle; }
-  .estado-vacio { padding: 3rem 1rem; color: #6c757d; }
-  pre.valor { white-space: pre-wrap; word-break: break-word; margin: 0; font-size: .85rem; }
-  .cifra { font-size: 1.75rem; font-weight: 600; line-height: 1; }
-</style>
-</head>
-<body>
-<nav class="navbar navbar-expand-xl navbar-dark bg-dark shadow-sm">
+<nav class="navbar navbar-expand-xl navbar-dark trz-navbar shadow-sm">
   <div class="container-xl">
-    <a class="navbar-brand" href="panel.php"><i class="bi bi-kanban me-2"></i>Gestor de tareas</a>
+    <span class="navbar-brand py-0"><?= web_logo('oscuro', 'panel.php') ?></span>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -252,7 +291,7 @@ function cabecera_panel(string $titulo, array $usuario, string $activo = ''): vo
       <ul class="navbar-nav">
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle<?= $activo === 'cuenta' ? ' active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-person-circle me-1"></i><?= e($usuario['correo']) ?>
+            <i class="bi bi-person-circle me-1"></i><span class="trz-usuario" title="<?= e($usuario['correo']) ?>"><?= e($usuario['correo']) ?></span>
             <span class="badge <?= $usuario['rol'] === 'administrador' ? 'text-bg-warning' : 'text-bg-secondary' ?> ms-1"><?= e($usuario['rol'] === 'administrador' ? 'Administrador' : 'Estándar') ?></span>
           </a>
           <ul class="dropdown-menu dropdown-menu-end">
@@ -269,13 +308,15 @@ function cabecera_panel(string $titulo, array $usuario, string $activo = ''): vo
     </div>
   </div>
 </nav>
-<main class="container-xl py-4">
+<main class="container-xl py-4 trz-contenido">
 <h1 class="h4 mb-4"><?= e($titulo) ?></h1>
 <?php web_mostrar_avisos(); }
 
 function pie_panel(): void { ?>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
-<?php }
+<footer class="trz-pie container-xl py-4 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <span><?= e(MARCA_NOMBRE) ?> · <?= e(MARCA_DESCRIPCION) ?> · <?= date('Y') ?></span>
+  <?= web_firma('claro') ?>
+</footer>
+<?= web_marca_agua() ?>
+<?php web_cierre(); }
