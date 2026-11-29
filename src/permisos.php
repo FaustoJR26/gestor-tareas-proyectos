@@ -37,6 +37,7 @@ const PERM_OPERACIONES = [
     'cola.consultar'              => 'administrador',
     'reportes.solicitudes'        => 'autenticado',
     'reportes.tareas'             => 'autenticado',
+    'auditoria.consultar'         => 'administrador',   // RF-AUD-07 (única operación sobre el historial)
 ];
 
 /** Se llama al inicio de cada operación protegida. Rechaza en el servidor. */

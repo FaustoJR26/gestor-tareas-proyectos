@@ -11,7 +11,7 @@ if (!$existe) {
 }
 $pdo->exec('USE gestor_tareas_test');
 
-foreach (['schema.sql', 'tareas.sql', 'permisos.sql', 'notificaciones.sql'] as $archivo) {
+foreach (['schema.sql', 'tareas.sql', 'permisos.sql', 'documentos.sql', 'notificaciones.sql', 'auditoria.sql'] as $archivo) {
     $sql = file_get_contents("$raiz/database/$archivo");
     foreach (preg_split('/;\s*[\r\n]+/', $sql) as $sentencia) {
         $sentencia = trim($sentencia);
