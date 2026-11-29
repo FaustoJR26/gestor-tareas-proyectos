@@ -3,6 +3,7 @@
 // Uso: php bin/enviar_correos.php            procesa todos los pendientes
 //      php bin/enviar_correos.php --id=N     procesa solo el correo N (si está pendiente)
 require_once __DIR__ . '/../src/cola.php';
+require_once __DIR__ . '/../src/correo_plantilla.php';
 require_once __DIR__ . '/../vendor-manual/PHPMailer/src/Exception.php';
 require_once __DIR__ . '/../vendor-manual/PHPMailer/src/PHPMailer.php';
 require_once __DIR__ . '/../vendor-manual/PHPMailer/src/SMTP.php';
@@ -57,10 +58,13 @@ $enviar = static function (array $c) use ($host): void {
 
     // Remitente: SMTP_FROM, si no SMTP_USER, si no una dirección local genérica.
     $remitente = env('SMTP_FROM') ?? env('SMTP_USER') ?? 'no-responder@gestor-tareas.local';
-    $mail->setFrom($remitente, 'Gestor de tareas');
+    $mail->setFrom($remitente, 'Trazo');
     $mail->addAddress($c['destinatario']);
     $mail->Subject = $c['asunto'];
-    $mail->Body = $c['cuerpo'];
+    // Plantilla con la marca; el texto plano original va como alternativa.
+    $mail->isHTML(true);
+    $mail->Body = correo_html($c['asunto'], $c['cuerpo']);
+    $mail->AltBody = $c['cuerpo'] . "\n\n--\nTrazo · " . CORREO_PROPIEDAD . "\n";
     $mail->send();
 };
 
