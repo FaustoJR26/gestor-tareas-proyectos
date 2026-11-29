@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/estados_solicitud.php';
 require_once __DIR__ . '/notificaciones.php';
+require_once __DIR__ . '/auditoria.php';
 
 const SOL_PERMISOS_VALIDOS = ['eliminar_tareas'];
 
@@ -119,6 +120,12 @@ function sol_aprobar(PDO $db, int $solicitudId, int $adminId): void
 
         notif_solicitud_resuelta($db, $sol, true);                                   // RF-NOT-02
 
+        // RF-AUD-02: en la misma transacción que el cambio
+        aud_registro($db)->registrar($adminId, 'solicitud.aprobar', 'solicitud_permiso', (int)$sol['id'],
+            ['estado' => 'pendiente', 'permiso' => $sol['permiso'], 'solicitante_id' => (int)$sol['solicitante_id']],
+            ['estado' => 'aplicada', 'permiso' => $sol['permiso'], 'solicitante_id' => (int)$sol['solicitante_id'],
+             'resuelto_por' => $adminId]);
+
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {
@@ -141,6 +148,11 @@ function sol_rechazar(PDO $db, int $solicitudId, int $adminId, string $motivo): 
         sol_mover($db, $sol, 'rechazada', 'resuelto_por = ?, resuelto_en = NOW(), motivo_rechazo = ?',
                   [$adminId, $motivo]);
         notif_solicitud_resuelta($db, $sol, false, $motivo);                         // RF-NOT-02
+        // RF-AUD-02: en la misma transacción que el cambio
+        aud_registro($db)->registrar($adminId, 'solicitud.rechazar', 'solicitud_permiso', (int)$sol['id'],
+            ['estado' => $sol['estado'], 'permiso' => $sol['permiso'], 'solicitante_id' => (int)$sol['solicitante_id']],
+            ['estado' => 'rechazada', 'permiso' => $sol['permiso'], 'solicitante_id' => (int)$sol['solicitante_id'],
+             'resuelto_por' => $adminId, 'motivo_rechazo' => $motivo]);
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) {

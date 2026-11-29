@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/../config/env.php';
+require_once __DIR__ . '/auditoria.php';
 
 const DOC_MAX_BYTES = 2097152; // 2 MB
 const DOC_EXTENSIONES = ['pdf', 'png', 'jpg', 'jpeg', 'txt', 'csv', 'docx', 'xlsx'];
@@ -19,9 +20,14 @@ function doc_directorio(): string
     return $dir;
 }
 
-/** RF-DOC-01: sube un documento y registra nombre, tipo, tamaño, fecha y dueño. */
-function doc_subir(PDO $db, int $usuarioId, ?array $archivo): array
+/**
+ * RF-DOC-01: sube un documento y registra nombre, tipo, tamaño, fecha y dueño.
+ * $mover copia el archivo recibido a su destino (move_uploaded_file en la aplicación; las pruebas
+ * pasan otra función para no necesitar una subida HTTP real, RD-12).
+ */
+function doc_subir(PDO $db, int $usuarioId, ?array $archivo, callable $mover = null): array
 {
+    $mover ??= 'move_uploaded_file';
     // RD-07: archivo ausente o vacío = rechazo controlado
     if ($archivo === null || ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         throw new DocumentoError('Selecciona un archivo en el campo "archivo".', 422);
@@ -57,19 +63,33 @@ function doc_subir(PDO $db, int $usuarioId, ?array $archivo): array
 
     $guardado = bin2hex(random_bytes(16));
     $destino = doc_directorio() . '/' . $guardado;
-    if (!move_uploaded_file($archivo['tmp_name'], $destino)) {
+    if (!$mover($archivo['tmp_name'], $destino)) {
         throw new DocumentoError('No se pudo guardar el archivo.', 500);
     }
 
+    // El documento y su registro de auditoría se guardan juntos o no se guarda ninguno.
+    $propia = !$db->inTransaction();
     try {
+        if ($propia) {
+            $db->beginTransaction();
+        }
         $db->prepare('INSERT INTO documentos (nombre, nombre_guardado, tipo, tamano, subido_por)
                       VALUES (?, ?, ?, ?, ?)')
            ->execute([$nombre, $guardado, $tipo, $tamano, $usuarioId]);
+        $id = (int)$db->lastInsertId();
+        // RF-AUD-03
+        aud_registro($db)->registrar($usuarioId, 'documento.subir', 'documento', $id, [],
+            ['nombre' => $nombre, 'tipo' => $tipo, 'tamano' => $tamano, 'subido_por' => $usuarioId]);
+        if ($propia) {
+            $db->commit();
+        }
     } catch (Throwable $e) {
+        if ($propia && $db->inTransaction()) {
+            $db->rollBack();
+        }
         @unlink($destino);
         throw $e;
     }
-    $id = (int)$db->lastInsertId();
     return doc_registro($db, $id);
 }
 
@@ -131,5 +151,25 @@ function doc_eliminar(PDO $db, int $usuarioId, string $rol, int $id): void
 {
     $doc = doc_obtener($db, $id);
     doc_autorizar($doc, $usuarioId, $rol);
-    $db->prepare('UPDATE documentos SET eliminado_en = NOW() WHERE id = ?')->execute([$id]);
+    $propia = !$db->inTransaction();
+    try {
+        if ($propia) {
+            $db->beginTransaction();
+        }
+        $db->prepare('UPDATE documentos SET eliminado_en = NOW() WHERE id = ?')->execute([$id]);
+        $st = $db->prepare('SELECT eliminado_en FROM documentos WHERE id = ?');
+        $st->execute([$id]);
+        // RF-AUD-03: en la misma transacción que la eliminación lógica
+        aud_registro($db)->registrar($usuarioId, 'documento.eliminar', 'documento', $id,
+            ['nombre' => $doc['nombre'], 'subido_por' => (int)$doc['subido_por'], 'eliminado_en' => null],
+            ['nombre' => $doc['nombre'], 'subido_por' => (int)$doc['subido_por'], 'eliminado_en' => $st->fetchColumn()]);
+        if ($propia) {
+            $db->commit();
+        }
+    } catch (Throwable $e) {
+        if ($propia && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
 }

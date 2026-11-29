@@ -5,6 +5,7 @@ require_once __DIR__ . '/estados_tarea.php';
 require_once __DIR__ . '/estados_tarea.php';
 require_once __DIR__ . '/solicitudes.php';
 require_once __DIR__ . '/notificaciones.php';
+require_once __DIR__ . '/auditoria.php';
 
 /** El código de la excepción es el HTTP que debe devolver el endpoint. */
 class TareaError extends Exception {}
@@ -73,9 +74,15 @@ function tarea_mover(PDO $db, int $id, string $hacia, string $rol, ?int $actorId
             throw new TareaError($mensaje, 409);                                               // RF-NEG-04
         }
         $db->prepare('UPDATE tareas SET estado = ? WHERE id = ?')->execute([$hacia, $id]);
+        $desde = $tarea['estado'];
         $tarea['estado'] = $hacia;
         if ($hacia === 'en_revision') {
             tarea_notificar_en_revision($db, $tarea, $actorId);                                // RF-NOT-03
+        }
+        // RD-03: el negocio usa la interfaz de auditoría del Core; el Core no conoce las tareas.
+        if ($actorId !== null) {
+            aud_registro($db)->registrar($actorId, 'tarea.cambiar_estado', 'tarea', $id,
+                ['estado' => $desde, 'titulo' => $tarea['titulo']], ['estado' => $hacia, 'titulo' => $tarea['titulo']]);
         }
         $db->commit();
         return $tarea;

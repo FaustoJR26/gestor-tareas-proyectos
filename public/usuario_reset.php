@@ -8,12 +8,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    perm_exigir('usuarios.forzar_reset');
+    $u = perm_exigir('usuarios.forzar_reset');
     $id = entrada($_POST, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id del usuario.'], 422);
     }
-    [$codigo, $datos] = rec_forzar((int)$id);
+    [$codigo, $datos] = rec_forzar((int)$u['id'], (int)$id);
     ses_responder($datos, $codigo);
 } catch (Throwable $e) {
     error_log($e->getMessage());
