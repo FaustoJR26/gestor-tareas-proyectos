@@ -1,0 +1,70 @@
+Hallazgo 1 - Una entrada en forma de arreglo expone rutas del servidor y rompe el código HTTP (RD-08, RD-07, CN-09)
+Commit auditado: 8bc592f   Fecha: 2026-11-29 10:16   Proyecto levantado con: docker compose up -d
+
+## Notificaciones (código de la Práctica 5)
+$ curl -X POST -H Authorization: Bearer <token> -d id=abc http://localhost:8085/notificacion_leer.php 
+HTTP/1.1 422 Unprocessable Entity
+Date: Sun, 29 Nov 2026 14:16:45 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 45
+Content-Type: application/json; charset=utf-8
+
+{"error":"Indica el id de la notificación."}
+
+$ curl -X POST -H Authorization: Bearer <token> -d id[]=1 http://localhost:8085/notificacion_leer.php 
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 14:16:45 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Vary: Accept-Encoding
+Content-Length: 608
+Content-Type: text/html; charset=UTF-8
+
+<br />
+<b>Warning</b>:  Array to string conversion in <b>/var/www/html/public/notificacion_leer.php</b> on line <b>12</b><br />
+<br />
+<b>Warning</b>:  http_response_code(): Cannot set response code - headers already sent (output started at /var/www/html/public/notificacion_leer.php:12) in <b>/var/www/html/src/sesion.php</b> on line <b>15</b><br />
+<br />
+<b>Warning</b>:  Cannot modify header information - headers already sent by (output started at /var/www/html/public/notificacion_leer.php:12) in <b>/var/www/html/src/sesion.php</b> on line <b>16</b><br />
+{"error":"Indica el id de la notificación."}
+
+$ curl -X POST -H Authorization: Bearer <token> -d correo[]=0 http://localhost:8085/notificaciones_preferencias.php 
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 14:16:45 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Vary: Accept-Encoding
+Content-Length: 661
+Content-Type: text/html; charset=UTF-8
+
+<br />
+<b>Warning</b>:  Array to string conversion in <b>/var/www/html/public/notificaciones_preferencias.php</b> on line <b>16</b><br />
+<br />
+<b>Warning</b>:  http_response_code(): Cannot set response code - headers already sent (output started at /var/www/html/public/notificaciones_preferencias.php:16) in <b>/var/www/html/src/sesion.php</b> on line <b>15</b><br />
+<br />
+<b>Warning</b>:  Cannot modify header information - headers already sent by (output started at /var/www/html/public/notificaciones_preferencias.php:16) in <b>/var/www/html/src/sesion.php</b> on line <b>16</b><br />
+{"error":"Indica correo=0 para desactivar o correo=1 para activar."}
+
+## La misma regla se repite en endpoints anteriores
+$ curl -X POST -H Authorization: Bearer <token> -d id[]=1 http://localhost:8085/solicitud_aprobar.php 
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 14:16:45 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Vary: Accept-Encoding
+Content-Length: 604
+Content-Type: text/html; charset=UTF-8
+
+<br />
+<b>Warning</b>:  Array to string conversion in <b>/var/www/html/public/solicitud_aprobar.php</b> on line <b>12</b><br />
+<br />
+<b>Warning</b>:  http_response_code(): Cannot set response code - headers already sent (output started at /var/www/html/public/solicitud_aprobar.php:12) in <b>/var/www/html/src/sesion.php</b> on line <b>15</b><br />
+<br />
+<b>Warning</b>:  Cannot modify header information - headers already sent by (output started at /var/www/html/public/solicitud_aprobar.php:12) in <b>/var/www/html/src/sesion.php</b> on line <b>16</b><br />
+{"error":"Indica el id de la solicitud."}
+
+## Configuración de errores dentro del contenedor
+$ docker compose exec app php -r 'var_dump(ini_get("display_errors"), php_ini_loaded_file());'
+string(1) "1"
+bool(false)

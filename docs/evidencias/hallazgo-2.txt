@@ -1,0 +1,45 @@
+Hallazgo 2 - Las fechas de MySQL (UTC) y de PHP (America/Santo_Domingo) no coinciden; el filtro de fechas de los reportes cuenta mal el último día (RD-11, RF-REP-05, CR-05)
+Commit auditado: 8bc592f   Fecha local: 2026-11-29 10:16
+
+## Reloj de cada pieza
+$ docker compose exec app php -r 'require "src/helpers.php"; echo date(...);'
+PHP (aplicación): 2026-11-29 10:16:46 -04:00
++---------------------+-----------+------------+
+| mysql_now           | global_tz | session_tz |
++---------------------+-----------+------------+
+| 2026-11-29 14:16:47 | SYSTEM    | SYSTEM     |
++---------------------+-----------+------------+
+
+## Una solicitud creada ahora queda guardada con la hora UTC
+$ curl -X POST -H Authorization: Bearer <token> -d permiso=eliminar_tareas http://localhost:8085/solicitud_crear.php 
+HTTP/1.1 201 Created
+Date: Sun, 29 Nov 2026 14:16:47 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 60
+Content-Type: application/json; charset=utf-8
+
+{"mensaje":"Solicitud creada.","id":18,"estado":"pendiente"}
+
+Hora de la aplicación al crearla: 2026-11-29 10:16:47
++----+---------------------+
+| id | creada_en           |
++----+---------------------+
+| 18 | 2026-11-29 14:16:47 |
++----+---------------------+
+## La notificación que ve el Administrador muestra la misma hora adelantada
+{"notificaciones":[{"id":52,"tipo":"solicitud_creada","mensaje":"Nueva solicitud de permiso #18: a3-ana@prueba.test solicita el permiso eliminar_tareas.","referencia_id":18,"leida":false,"creada_en":"2026-11-29 14:16:47","leida_en":null}],"total":1,"sin_leer":1}
+
+## Dos criterios distintos en la misma operación (registro): usuarios.creado_en lo pone MySQL; tokens.expira_en lo pone PHP (24 h después)
++--------------------+---------------------+---------------------+----------------------+
+| correo             | creado_en_mysql     | expira_en_php       | minutos_hasta_vencer |
++--------------------+---------------------+---------------------+----------------------+
+| a3-ana@prueba.test | 2026-11-29 14:16:01 | 2026-11-30 10:16:01 |                 1200 |
++--------------------+---------------------+---------------------+----------------------+
+(El token de activación dura 24 h = 1440 min; la diferencia guardada no es 1440 porque cada valor usa un reloj distinto.)
+
+## Consecuencia en los reportes (RF-REP-05)
+rep_validar_rango arma el rango con la hora local: [desde 00:00, hasta + 1 día 00:00).
+Pero creada_en/creado_en está en UTC (+4 h). Todo registro creado entre las 20:00 y las 23:59 hora local
+queda guardado con la fecha del día siguiente, así que reporte_*.php?hasta=<ese día> lo excluye y lo cuenta en el día siguiente.
+Ejemplo con el registro de arriba: sumar 4 h a la hora de la aplicación da exactamente el creada_en guardado.

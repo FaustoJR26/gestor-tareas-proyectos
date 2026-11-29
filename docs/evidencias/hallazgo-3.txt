@@ -1,0 +1,24 @@
+Hallazgo 3 - El Core (notificaciones y reportes) contiene código del módulo de negocio Tareas (RD-03)
+Commit auditado: 8bc592f
+
+## Referencias al módulo de negocio dentro de archivos del Core
+$ grep -n -i 'tarea' src/notificaciones.php src/reportes.php
+src/notificaciones.php:6:const NOTIF_TIPOS = ['solicitud_creada', 'solicitud_aprobada', 'solicitud_rechazada', 'tarea_en_revision'];
+src/notificaciones.php:62:                $mensaje . "\n\nConsulta tus notificaciones en el Gestor de tareas.");
+src/notificaciones.php:140:/** RF-NOT-03: una tarea que pasa a en_revision avisa a los Administradores activos (menos a quien la movió). */
+src/notificaciones.php:141:function notif_tarea_en_revision(PDO $db, array $tarea, ?int $actorId): void
+src/notificaciones.php:143:    $id = (int)$tarea['id'];
+src/notificaciones.php:144:    notif_emitir($db, notif_admins_activos($db, $actorId), 'tarea_en_revision',
+src/notificaciones.php:145:        "La tarea #$id «{$tarea['titulo']}» está en revisión y espera tu aprobación.",
+src/notificaciones.php:146:        $id, "Tarea #$id en revisión");
+src/reportes.php:80: * RF-REP-02, 03: «En este período, ¿qué proporción de las tareas que creó cada usuario
+src/reportes.php:83:function rep_tareas(PDO $db, int $usuarioId, string $rol, ?string $desde, ?string $hasta): array
+src/reportes.php:97:         FROM tareas t JOIN usuarios u ON u.id = t.creado_por
+src/reportes.php:120:         FROM tareas t
+src/reportes.php:134:        'reporte' => 'Tasa de finalización de tareas por usuario',
+src/reportes.php:135:        'pregunta' => 'En este período, ¿qué proporción de las tareas que creó cada usuario llegó a completarse, y cuántas siguen atascadas en revisión?',
+src/reportes.php:138:        'alcance' => $rol === 'administrador' ? 'todos los usuarios' : 'solo tus tareas',
+
+## El módulo de negocio no puede publicar un evento nuevo sin modificar el Core
+$ docker compose exec app php -r 'require "src/notificaciones.php"; notif_emitir(db(), [1], "tarea_completada", "...", 1, "...");'
+NotificacionError (500): Tipo de notificación no válido.

@@ -1,0 +1,23 @@
+Hallazgo 4 - Dos solicitudes simultáneas del mismo permiso quedan pendientes y duplican notificaciones y correos (criterio ausente; RF-NOT-01, CN-01)
+Commit auditado: 8bc592f   Fecha local: 2026-11-29 10:17
+
+Estado previo de a3-admin@prueba.test: notificaciones=1, correos en cola=2
+## a3-beto envía dos solicitudes del mismo permiso al mismo tiempo (dos curl en paralelo)
+respuesta 1: {"mensaje":"Solicitud creada.","id":20,"estado":"pendiente"}
+respuesta 2: {"mensaje":"Solicitud creada.","id":19,"estado":"pendiente"}
+
++----+---------------------+-----------------+-----------+---------------------+
+| id | correo              | permiso         | estado    | creada_en           |
++----+---------------------+-----------------+-----------+---------------------+
+| 19 | a3-beto@prueba.test | eliminar_tareas | pendiente | 2026-11-29 14:17:09 |
+| 20 | a3-beto@prueba.test | eliminar_tareas | pendiente | 2026-11-29 14:17:09 |
++----+---------------------+-----------------+-----------+---------------------+
+## Cada Administrador activo recibe dos avisos y dos correos por la misma petición
+a3-admin@prueba.test: notificaciones=3 (antes 1), correos=4 (antes 2)
++----+------------------+------------------------------------------------------------------------------------------+
+| id | tipo             | mensaje                                                                                  |
++----+------------------+------------------------------------------------------------------------------------------+
+| 72 | solicitud_creada | Nueva solicitud de permiso #20: a3-beto@prueba.test solicita el permiso eliminar_tareas. |
+| 67 | solicitud_creada | Nueva solicitud de permiso #19: a3-beto@prueba.test solicita el permiso eliminar_tareas. |
++----+------------------+------------------------------------------------------------------------------------------+
+## Lo mismo ocurre en secuencia: no hay regla que impida una segunda solicitud pendiente del mismo permiso
