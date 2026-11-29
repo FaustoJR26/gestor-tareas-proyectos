@@ -1,0 +1,25 @@
+Hallazgo 2 - prueba sobre el código ANTERIOR a la corrección (commit 70f448f + solo el archivo de prueba; corrección guardada con git stash)
+$ php vendor/bin/phpunit tests/Hallazgo2ZonaHorariaTest.php
+PHPUnit 11.5.57 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.12
+Configuration: C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\phpunit.xml
+
+F                                                                   1 / 1 (100%)
+
+Time: 00:00.037, Memory: 8.00 MB
+
+There was 1 failure:
+
+1) Hallazgo2ZonaHorariaTest::test_hallazgo2_la_conexion_de_la_aplicacion_usa_la_zona_horaria_de_php
+Failed asserting that two strings are identical.
+--- Expected
++++ Actual
+@@ @@
+-'-04:00'
++'SYSTEM'
+
+C:\Users\Junio\Proyectos\Itla\gestor-tareas-proyectos\tests\Hallazgo2ZonaHorariaTest.php:35
+
+FAILURES!
+Tests: 1, Assertions: 1, Failures: 1.

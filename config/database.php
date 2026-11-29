@@ -11,6 +11,8 @@ function db(): PDO {
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        // RD-11 (hallazgo 2): NOW() y CURRENT_TIMESTAMP usan la misma zona que PHP (America/Santo_Domingo).
+        $pdo->exec("SET time_zone = '" . (new DateTimeImmutable())->format('P') . "'");
     }
     return $pdo;
 }

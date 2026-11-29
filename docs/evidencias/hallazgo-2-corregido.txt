@@ -1,0 +1,21 @@
+Hallazgo 2 - comprobación en la aplicación corregida (docker compose up -d --build), 2026-11-29 10:21 hora local
+$ docker compose exec app php -r 'require "src/helpers.php"; echo date(...), db()->query("SELECT NOW(), @@session.time_zone")...'
+PHP: 2026-11-29 10:21:03 -04:00 | MySQL (conexión de la app): 2026-11-29 10:21:03 zona -04:00
+$ curl -X POST -H Authorization: Bearer <token> -d titulo=Prueba de zona horaria http://localhost:8085/tarea_crear.php 
+HTTP/1.1 201 Created
+Date: Sun, 29 Nov 2026 14:21:03 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.3.37
+Content-Length: 56
+Content-Type: application/json; charset=utf-8
+
+{"mensaje":"Tarea creada.","id":14,"estado":"pendiente"}
+
+Hora de la aplicación: 2026-11-29 10:21:03
++----+------------------------+---------------------+
+| id | titulo                 | creado_en           |
++----+------------------------+---------------------+
+| 14 | Prueba de zona horaria | 2026-11-29 10:21:03 |
++----+------------------------+---------------------+
+## Reporte del negocio con desde=hasta=2026-11-29 (incluye la tarea recién creada, con la hora local)
+{"reporte":"Tasa de finalización de tareas por usuario","pregunta":"En este período, ¿qué proporción de las tareas que creó cada usuario llegó a completarse, y cuántas siguen atascadas en revisión?","desde":"2026-11-29","hasta":"2026-11-29","alcance":"solo tus tareas","registros_resumidos":1,"filas":[{"usuario":"a3-beto@prueba.test","total":1,"pendientes":1,"en_progreso":0,"en_revision":0,"completadas":0,"porcentaje_completadas":0,"costo_completado":{}}]}
