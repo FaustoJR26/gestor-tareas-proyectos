@@ -193,3 +193,50 @@ Pregunta que responde: **«En este período, ¿qué proporción de las tareas qu
 ### NR-02 · El proyecto levanta desde cero
 - **Dado** un clon limpio, `copy .env.example .env` y `docker compose up --build`,
 - **entonces** las tablas nuevas (`notificaciones`, preferencias y columnas nuevas de `correos_en_cola`) existen sin pasos manuales.
+
+---
+
+## 5. Criterios agregados en la Asignación 3
+
+Casos que los criterios de arriba no cubrían y por los que pasaron los hallazgos de la auditoría (`docs/bitacora-asignacion-3.md`). Se comprueban igual que los demás.
+
+### CE-01 · Una entrada con forma incorrecta se rechaza sin exponer el servidor (hallazgo 1; RD-07, RD-08)
+- **Dado** un usuario con sesión,
+- **cuando** envía un campo como arreglo (`id[]=1`, `correo[]=0`, `leida[]=1`, `desde[]=x`) a cualquier endpoint, incluidos `notificacion_leer.php`, `notificaciones_preferencias.php`, `notificaciones.php`, `correos_cola.php` y los dos reportes,
+- **entonces** responde **422** con `Content-Type: application/json` y un mensaje propio,
+- **y** la respuesta no contiene `Warning`, `Notice`, `Fatal`, rutas (`/var/www/...`) ni consultas SQL.
+- **Y** dentro del contenedor `php -r 'echo ini_get("display_errors");'` imprime vacío (apagado).
+
+### CE-02 · Todas las fechas usan la hora de America/Santo_Domingo (hallazgo 2; RD-11, RF-REP-05)
+- **Dado** el proyecto levantado con Docker (MySQL en UTC),
+- **cuando** se crea una solicitud, una tarea o una notificación,
+- **entonces** `creada_en` / `creado_en` coincide con la hora local de la aplicación (diferencia menor a un minuto), no con UTC.
+- **Y** en la conexión de la aplicación `SELECT @@session.time_zone` devuelve `-04:00`.
+- **Y** un registro creado a las 21:00 hora local del día D aparece en los reportes con `hasta=D`, no con `hasta=D+1`.
+- **Y** las pruebas no dependen de que el servidor de pruebas tenga la misma zona que PHP: comprueban la zona de la sesión.
+
+### CE-03 · El Core no conoce el módulo de negocio (hallazgo 3; RD-03)
+- **Dado** el código de las piezas del Core de la Práctica 5 (`src/notificaciones.php`, `src/cola.php`, `src/reportes.php`),
+- **cuando** se busca `tarea` en ellos,
+- **entonces** no aparece ninguna referencia.
+- **Y** el módulo de negocio publica sus avisos con `notif_emitir()` y un tipo propio (por ejemplo `tarea_en_revision`, `tarea_completada`) sin modificar el Core.
+- **Y** el reporte del negocio vive en el negocio (`src/reportes_tareas.php`) y usa del Core solo el rango de fechas y el filtro por rol.
+
+### CE-04 · Una petición repetida no duplica avisos (hallazgo 4; RF-NOT-01) — pendiente
+- **Dado** un Estándar con una solicitud **pendiente** del permiso `eliminar_tareas`,
+- **cuando** envía otra solicitud del mismo permiso (en secuencia o dos a la vez),
+- **entonces** la segunda se rechaza con **409**, no queda una segunda fila `pendiente`,
+- **y** cada Administrador activo tiene **un** aviso y **un** correo por esa petición, no dos.
+- Estado: criterio definido en la Asignación 3; la corrección queda pendiente (ver bitácora, hallazgo 4).
+
+### CE-05 · Un texto con tildes enviado desde Windows se guarda bien (hallazgo 5; RD-07, RF-NOT-02)
+- **Dado** `curl.exe` en PowerShell 5.1 (envía Windows-1252),
+- **cuando** se rechaza una solicitud con `motivo=Falta justificación`, se crea una tarea con `titulo=Revisión` o se sube un archivo llamado `Revisión.txt`,
+- **entonces** la operación responde con su código de éxito (200/201), nunca 500,
+- **y** el texto queda guardado como `Falta justificación` / `Revisión` (UTF-8),
+- **y** el aviso de rechazo que recibe el solicitante contiene el motivo legible.
+
+### CE-06 · Sin Administrador activo (caso límite; RF-NOT-01, RF-NOT-03)
+- **Dado** que no hay ningún Administrador activo,
+- **cuando** un Estándar crea una solicitud o mueve una tarea a `en_revision`,
+- **entonces** la operación se completa (201/200) y no se crea ninguna notificación ni correo (no hay destinatarios), sin error.

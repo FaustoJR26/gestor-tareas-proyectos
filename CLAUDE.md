@@ -61,6 +61,23 @@ Pruebas manuales: los comandos `curl.exe` del README, con `$BASE`, `$TOKEN_E` y 
 - Commits pequeños, en español, que citen el requisito (`RF-NOT-xx`, `RF-REP-xx`).
 - Documenta en el README, secciones `Notificaciones` y `Reportes`, cómo provocar y comprobar cada criterio con `curl.exe` en PowerShell, siguiendo el estilo de las secciones existentes.
 
+## Reglas agregadas tras la auditoría (Asignación 3)
+
+Cada regla viene de un hallazgo de `docs/bitacora-asignacion-3.md`. Los criterios correspondientes están en `docs/criterios-notificaciones-reportes.md`, sección 5 (CE-01 a CE-06).
+
+- **Entradas (hallazgos 1 y 5):** lee `$_POST` / `$_GET` solo con `entrada($_POST, 'campo')` de `src/helpers.php`. Nunca `(string)$_POST[...]`. `entrada()` devuelve `''` si el campo no es texto (el endpoint responde 422) y convierte a UTF-8 lo que llega en Windows-1252. Todo otro texto del cliente (por ejemplo el nombre de un archivo subido) pasa por `texto_utf8()`.
+- **Errores (hallazgo 1):** ningún error de PHP llega a la respuesta. `src/helpers.php` apaga `display_errors` y el contenedor usa `php.ini-production`. No quites ninguna de las dos cosas.
+- **Fechas (hallazgo 2):** usa siempre la conexión `db()`, que fija `time_zone` igual a PHP (America/Santo_Domingo). No asumas que el servidor MySQL está en la misma zona: en Docker está en UTC. No mezcles `date()` de PHP y `NOW()` de MySQL en una misma tabla sin pasar por `db()`.
+- **Core y negocio (hallazgo 3, RD-03):** las piezas del Core (`src/notificaciones.php`, `src/cola.php`, `src/reportes.php`, auditoría y cualquier pieza nueva) no mencionan tareas ni ninguna entidad del negocio. El negocio publica sus avisos con `notif_emitir()` y un tipo propio, y sus reportes viven en archivos del negocio (`src/reportes_tareas.php`) usando las funciones genéricas del Core.
+- **Casos límite que toda entrega debe probar (hallazgos 1, 2, 4 y 5), además de los criterios:**
+  - cada campo enviado como arreglo (`campo[]=x`);
+  - texto con tildes enviado desde PowerShell 5.1;
+  - un registro creado después de las 20:00 hora local, contra el filtro de fechas;
+  - la misma petición enviada dos veces, en secuencia y a la vez;
+  - ningún Administrador activo;
+  - un rango sin datos.
+- **Verificación:** una prueba de regresión solo vale si falla sobre el código sin corregir; compruébalo (por ejemplo con `git stash`) antes de darla por buena. Antes de dar por cerrada una tarea, revisa las fechas que aparecen en las salidas: una diferencia de 4 h con la hora local es el hallazgo 2.
+
 ## Restricciones
 
 - **Nunca leas, abras, imprimas ni modifiques `.env`** (ni `.env.respaldo`). Para saber qué variables existen, usa `.env.example` y el README.
