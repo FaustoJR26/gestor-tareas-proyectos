@@ -99,6 +99,7 @@ Se leen del archivo `.env`, que está en `.gitignore` y nunca se sube. `.env.exa
 | `SMTP_FROM` | Dirección que aparece como remitente |
 | `SMTP_VERIFY_SSL` | `true` por defecto. Solo en desarrollo, `false` si el entorno intercepta el tráfico SSL |
 | `EXCHANGE_API_KEY` | Clave de ExchangeRate-API. Nunca va en el código, el Dockerfile, el compose ni `.env.example` |
+| `SESION_HORAS` | Horas de vida de una sesión (entero de 1 a 720). Vacía o inválida: 12 |
 
 ## Cómo funciona el correo
 
@@ -260,6 +261,8 @@ Consultar el usuario autenticado. Sin cabecera se rechaza:
 curl.exe -i -H "Authorization: Bearer $TOKEN" "$BASE/yo.php"
 curl.exe -i "$BASE/yo.php"
 ```
+
+Vencimiento: una sesión deja de servir (401) 12 horas después de iniciada, o las que indique `SESION_HORAS`.
 
 Bloqueo: falla cinco veces seguidas con la contraseña incorrecta. El sexto intento, aun con la contraseña correcta, responde 423 durante 15 minutos. Un inicio de sesión correcto pone el contador en cero.
 
@@ -869,6 +872,49 @@ sql "DELETE FROM auditoria WHERE id=1"
 
 Ejecuta `docker compose down` (sin `-v`) y después `docker compose up -d`. Vuelve a consultar `auditoria.php`: los registros siguen ahí.
 
+## Revisión final
+
+Correcciones de la revisión final. Las cubre `tests/RevisionFinalTest.php`.
+
+### Aplicar el cambio de esquema a una base que ya existe
+
+`database/notificaciones.sql` agrega la columna `usuarios.nombre` (aditiva: no borra ni modifica datos, y no hace nada si la columna ya existe). En una base nueva se aplica sola. En el volumen `datos_db` que ya tienes, ejecútalo una vez con el proyecto levantado:
+
+```
+Get-Content database\notificaciones.sql -Raw | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -u root gestor_tareas'
+sql "SHOW COLUMNS FROM usuarios LIKE 'nombre'"
+```
+
+### Cada Estándar solo opera sus tareas
+
+`tarea_ver.php`, `tarea_estado.php`, `tarea_costo.php`, `tarea_eliminar.php` y `tarea_editar.php` responden **404** si la tarea es de otro usuario (la misma respuesta que una inexistente). El Administrador opera todas. Con la tarea 1 creada por E1:
+
+```
+curl.exe -i -H "Authorization: Bearer $TOKEN_E2" "$BASE/tarea_ver.php?id=1"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E2" -d "id=1" -d "estado=en_progreso" "$BASE/tarea_estado.php"
+curl.exe -i -H "Authorization: Bearer $TOKEN_A" "$BASE/tarea_ver.php?id=1"
+```
+
+Las dos primeras responden 404 y la tarea no cambia; la tercera, 200.
+
+### Editar título y descripción de una tarea
+
+`POST tarea_editar.php` con `id`, `titulo` y, opcional, `descripcion` (sin el campo se conserva; vacío la borra). Título de 1 a 190 caracteres, descripción hasta 5000; si no, 422. El cambio queda en la auditoría como `tarea.editar`. En la web: pantalla de la tarea, «Editar título y descripción».
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "id=1" -d "titulo=Título corregido" -d "descripcion=Detalle" "$BASE/tarea_editar.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "id=1" -d "titulo=" "$BASE/tarea_editar.php"
+```
+
+### Nombre del perfil
+
+`POST perfil_nombre.php` con `nombre` (1 a 100 caracteres). Responde 200 con el perfil (`id`, `correo`, `nombre`, `rol`, nunca el hash), 422 si está vacío o es demasiado largo, 401 sin sesión. Queda en la auditoría como `usuario.cambiar_nombre`. En la web: «Mi cuenta», junto al cambio de contraseña (que pide la contraseña actual).
+
+```
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "nombre=José Pérez" "$BASE/perfil_nombre.php"
+curl.exe -i -X POST -H "Authorization: Bearer $TOKEN_E" -d "nombre=" "$BASE/perfil_nombre.php"
+```
+
 ## Pruebas
 
 Un solo comando ejecuta **toda** la suite de PHPUnit desde un clon limpio. Se ejecuta fuera de Docker, con XAMPP (MySQL encendido en `localhost`, usuario `root` sin contraseña), en la carpeta del proyecto:
@@ -887,6 +933,7 @@ Crea la base `gestor_tareas_test` si no existe, importa las tablas y lanza PHPUn
 - `tests/ReportesTest.php`: reportes, una o más pruebas por cada criterio CR-01 a CR-05 (RF-REP-01 a 05), con datos de fechas fijas en dos meses.
 - `tests/AuditoriaTest.php`: historial de auditoría (Asignación 4), una prueba por cada tipo de evento (RF-AUD-02 a 05) que verifica todos los campos, una de que un Estándar no consulta el historial, dos de inmutabilidad (código y triggers), y filtros, último día del rango, filtros inválidos, paginación y atomicidad.
 - `tests/Hallazgo1EntradasTest.php`, `tests/Hallazgo2ZonaHorariaTest.php`, `tests/Hallazgo3CoreNegocioTest.php` y `tests/Hallazgo5CodificacionTest.php`: una prueba de regresión por cada hallazgo corregido en la Asignación 3 (ver `docs/bitacora-asignacion-3.md`).
+- `tests/RevisionFinalTest.php`: revisión final: acceso solo a las tareas propias, edición de tareas, vencimiento de la sesión y nombre del perfil (sección «Revisión final»).
 
 Si tu base `gestor_tareas_test` se creó con una versión anterior del proyecto y faltan columnas (por ejemplo `tareas.costo`), bórrala una vez; `bin\probar.php` la vuelve a crear completa:
 
