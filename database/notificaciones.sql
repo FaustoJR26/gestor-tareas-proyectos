@@ -45,3 +45,9 @@ SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE correos_en_cola ADD INDEX idx_c
 PREPARE st FROM @sql;
 EXECUTE st;
 DEALLOCATE PREPARE st;
+
+-- Revisión final: nombre visible del perfil (editable por el propio usuario). Aditivo e idempotente.
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE usuarios ADD COLUMN nombre VARCHAR(100) NULL', 'DO 0') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'usuarios' AND column_name = 'nombre');
+PREPARE st FROM @sql;
+EXECUTE st;
+DEALLOCATE PREPARE st;
