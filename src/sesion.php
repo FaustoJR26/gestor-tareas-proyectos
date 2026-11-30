@@ -10,6 +10,15 @@ const SES_BLOQUEO_MIN  = 15;
 const SES_MSG_GENERICO = 'Correo o contraseña incorrectos.';
 const SES_MSG_INVALIDA = 'Sesión no válida.';
 
+const SES_VENCE_HORAS = 12;
+
+/** Horas de vida de una sesión: SESION_HORAS si es un entero entre 1 y 720; si no, SES_VENCE_HORAS. */
+function ses_vence_horas(): int
+{
+    $v = env('SESION_HORAS', '');
+    return ctype_digit((string)$v) && (int)$v >= 1 && (int)$v <= 720 ? (int)$v : SES_VENCE_HORAS;
+}
+
 function ses_responder(array $datos, int $codigo = 200): never
 {
     http_response_code($codigo);
@@ -103,12 +112,14 @@ function ses_usuario_actual(): ?array
     if ($token === null) {
         return null;
     }
+    // Una sesión vence SES_VENCE_HORAS después de iniciada (configurable con SESION_HORAS).
     $st = db()->prepare(
         "SELECT u.id, u.correo, u.rol, u.estado
          FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id
-         WHERE s.token_hash = ? AND u.estado = 'activo'"
+         WHERE s.token_hash = ? AND u.estado = 'activo'
+           AND s.creada_en > NOW() - INTERVAL ? HOUR"
     );
-    $st->execute([hash('sha256', $token)]);
+    $st->execute([hash('sha256', $token), ses_vence_horas()]);
     $u = $st->fetch(PDO::FETCH_ASSOC);
     return $u ?: null;
 }
