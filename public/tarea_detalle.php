@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         web_redirigir('gestion_tareas.php', 'danger', 'La tarea no existe.');
     }
     $accion = entrada($_POST, 'accion');
-    $operacion = ['estado' => 'tareas.cambiar_estado', 'costo' => 'tareas.costo', 'eliminar' => 'tareas.eliminar'][$accion] ?? null;
+    $operacion = ['estado' => 'tareas.cambiar_estado', 'editar' => 'tareas.editar', 'costo' => 'tareas.costo', 'eliminar' => 'tareas.eliminar'][$accion] ?? null;
     if ($operacion === null || !perm_permite($u, $operacion)) {
         web_redirigir($aqui, 'danger', 'Acción no permitida.');
     }
@@ -43,6 +43,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($accion === 'estado') {
             $t = tarea_mover($db, (int)$tarea['id'], entrada($_POST, 'estado'), (string)$u['rol'], (int)$u['id']);
             web_redirigir($aqui, 'success', 'Estado actualizado a «' . (WEB_ESTADOS_TAREA[$t['estado']][0] ?? $t['estado']) . '».');
+        }
+        if ($accion === 'editar') {
+            $desc = trim(entrada($_POST, 'descripcion'));
+            tarea_editar($db, (int)$tarea['id'], (int)$u['id'], (string)$u['rol'], entrada($_POST, 'titulo'), $desc === '' ? null : $desc);
+            web_redirigir($aqui, 'success', 'Tarea actualizada.');
         }
         if ($accion === 'costo') {
             tarea_fijar_costo($db, (int)$tarea['id'], str_replace(',', '.', trim(entrada($_POST, 'costo'))), entrada($_POST, 'moneda', 'USD'));
@@ -120,6 +125,25 @@ cabecera_panel('Tarea #' . (int)$tarea['id'], $u, 'tareas');
         </div>
         <p class="text-muted small mb-3">Creada el <?= e(web_fecha($tarea['creado_en'])) ?></p>
         <p class="mb-4"><?= $tarea['descripcion'] !== null && $tarea['descripcion'] !== '' ? nl2br(e($tarea['descripcion'])) : '<span class="text-muted">Sin descripción.</span>' ?></p>
+
+        <?php if (perm_permite($u, 'tareas.editar')): ?>
+        <details class="mb-4">
+          <summary class="small"><i class="bi bi-pencil me-1"></i>Editar título y descripción</summary>
+          <form method="post" class="mt-3">
+            <?= web_csrf_campo() ?>
+            <input type="hidden" name="accion" value="editar">
+            <div class="mb-2">
+              <label class="form-label small" for="titulo">Título</label>
+              <input type="text" id="titulo" name="titulo" class="form-control" maxlength="190" required value="<?= e($tarea['titulo']) ?>">
+            </div>
+            <div class="mb-2">
+              <label class="form-label small" for="descripcion">Descripción</label>
+              <textarea id="descripcion" name="descripcion" class="form-control" rows="3" maxlength="<?= TAREA_MAX_DESCRIPCION ?>"><?= e((string)($tarea['descripcion'] ?? '')) ?></textarea>
+            </div>
+            <button class="btn btn-outline-primary btn-sm">Guardar cambios</button>
+          </form>
+        </details>
+        <?php endif; ?>
 
         <h3 class="h6">Avance</h3>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-4">

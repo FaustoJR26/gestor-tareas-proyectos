@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/estados_tarea.php';
-require_once __DIR__ . '/estados_tarea.php';
 require_once __DIR__ . '/solicitudes.php';
 require_once __DIR__ . '/notificaciones.php';
 require_once __DIR__ . '/auditoria.php';
@@ -22,12 +21,25 @@ function tarea_notificar_en_revision(PDO $db, array $tarea, ?int $actorId): void
         $id, "Tarea #$id en revisión");
 }
 
-function tarea_crear(PDO $db, int $usuarioId, string $titulo, ?string $descripcion = null): int
+/** Máximo de caracteres de la descripción (la columna TEXT admite 65 535 bytes; así nunca se llega a un 500). */
+const TAREA_MAX_DESCRIPCION = 5000;
+
+/** RD-07: valida título y descripción; devuelve [título, descripción] normalizados. */
+function tarea_validar_textos(string $titulo, ?string $descripcion): array
 {
     $titulo = trim($titulo);
     if ($titulo === '' || mb_strlen($titulo) > 190) {
-        throw new TareaError('El título es obligatorio y admite hasta 190 caracteres.', 422);   // RD-07
+        throw new TareaError('El título es obligatorio y admite hasta 190 caracteres.', 422);
     }
+    if ($descripcion !== null && mb_strlen($descripcion) > TAREA_MAX_DESCRIPCION) {
+        throw new TareaError('La descripción admite hasta ' . TAREA_MAX_DESCRIPCION . ' caracteres.', 422);
+    }
+    return [$titulo, $descripcion];
+}
+
+function tarea_crear(PDO $db, int $usuarioId, string $titulo, ?string $descripcion = null): int
+{
+    [$titulo, $descripcion] = tarea_validar_textos($titulo, $descripcion);
     $db->prepare("INSERT INTO tareas (titulo, descripcion, estado, creado_por)
                   VALUES (?, ?, 'pendiente', ?)")
        ->execute([$titulo, $descripcion, $usuarioId]);
@@ -43,6 +55,47 @@ function tarea_obtener(PDO $db, int $id): array
         throw new TareaError('La tarea no existe.', 404);
     }
     return $fila;
+}
+
+/**
+ * RD-06 (revisión final): el Estándar solo accede a sus tareas; el Administrador, a todas.
+ * Una tarea ajena responde 404, igual que una inexistente (no se revela que exista),
+ * como ya hacía la pantalla tarea_detalle.php.
+ */
+function tarea_obtener_para(PDO $db, int $id, int $usuarioId, string $rol): array
+{
+    $tarea = tarea_obtener($db, $id);
+    if ($rol !== 'administrador' && (int)$tarea['creado_por'] !== $usuarioId) {
+        throw new TareaError('La tarea no existe.', 404);
+    }
+    return $tarea;
+}
+
+/** Edita título y descripción (el estado solo cambia con tarea_mover). Queda en la auditoría. */
+function tarea_editar(PDO $db, int $id, int $actorId, string $rol, string $titulo, ?string $descripcion): array
+{
+    [$titulo, $descripcion] = tarea_validar_textos($titulo, $descripcion);
+    $propia = !$db->inTransaction();
+    if ($propia) {
+        $db->beginTransaction();
+    }
+    try {
+        $antes = tarea_obtener_para($db, $id, $actorId, $rol);
+        $db->prepare('UPDATE tareas SET titulo = ?, descripcion = ? WHERE id = ?')
+           ->execute([$titulo, $descripcion, $id]);
+        aud_registro($db)->registrar($actorId, 'tarea.editar', 'tarea', $id,
+            ['titulo' => $antes['titulo'], 'descripcion' => $antes['descripcion']],
+            ['titulo' => $titulo, 'descripcion' => $descripcion]);
+        if ($propia) {
+            $db->commit();
+        }
+    } catch (Throwable $e) {
+        if ($propia && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
+    return tarea_obtener($db, $id);
 }
 
 function tarea_listar(PDO $db, int $usuarioId, string $rol): array

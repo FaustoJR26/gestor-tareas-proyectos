@@ -9,12 +9,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 try {
-    perm_exigir('tareas.ver');
+    $u = perm_exigir('tareas.ver');
     $id = entrada($_GET, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la tarea.'], 422);
     }
-    $tarea = tarea_obtener(db(), (int)$id);
+    $tarea = tarea_obtener_para(db(), (int)$id, (int)$u['id'], (string)$u['rol']);
     $respuesta = ['tarea' => $tarea];
 
     $destino = entrada($_GET, 'convertir');

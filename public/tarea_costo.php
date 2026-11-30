@@ -8,11 +8,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    perm_exigir('tareas.costo');
+    $u = perm_exigir('tareas.costo');
     $id = entrada($_POST, 'id');
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la tarea.'], 422);
     }
+    tarea_obtener_para(db(), (int)$id, (int)$u['id'], (string)$u['rol']);   // 404 si es ajena
     $tarea = tarea_fijar_costo(
         db(),
         (int)$id,
