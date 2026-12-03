@@ -45,6 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             web_redirigir($aqui, 'success', 'Estado actualizado a «' . (WEB_ESTADOS_TAREA[$t['estado']][0] ?? $t['estado']) . '».');
         }
         if ($accion === 'editar') {
+            if (!is_string($_POST['descripcion'] ?? null)) {
+                throw new TareaError('La descripción debe ser texto.', 422);   // CE-01: descripcion[]=x no la borra
+            }
             $desc = trim(entrada($_POST, 'descripcion'));
             tarea_editar($db, (int)$tarea['id'], (int)$u['id'], (string)$u['rol'], entrada($_POST, 'titulo'), $desc === '' ? null : $desc);
             web_redirigir($aqui, 'success', 'Tarea actualizada.');

@@ -13,6 +13,9 @@ try {
     if (!ctype_digit($id)) {
         ses_responder(['error' => 'Indica el id de la tarea.'], 422);
     }
+    if (isset($_POST['descripcion']) && !is_string($_POST['descripcion'])) {
+        ses_responder(['error' => 'La descripción debe ser texto.'], 422);   // CE-01: descripcion[]=x no la borra
+    }
     // Sin el campo descripcion se conserva la actual; enviado vacío la borra.
     $actual = tarea_obtener_para(db(), (int)$id, (int)$u['id'], (string)$u['rol']);
     $desc = array_key_exists('descripcion', $_POST) ? entrada($_POST, 'descripcion') : $actual['descripcion'];

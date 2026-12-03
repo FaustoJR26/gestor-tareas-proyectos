@@ -159,6 +159,48 @@ final class RevisionFinalTest extends TestCase
         $this->assertSame(0, (int)$this->db->query('SELECT COUNT(*) FROM tareas')->fetchColumn());
     }
 
+    public function test_CE_01_descripcion_en_arreglo_responde_422_y_no_borra_la_descripcion(): void
+    {
+        $id = tarea_crear($this->db, $this->e1, 'Original', 'Texto original');
+
+        [$codigo, $json] = $this->endpoint('tarea_editar.php', $this->sesion($this->e1, '1 HOUR'),
+            ['id' => (string)$id, 'titulo' => 'Otro', 'descripcion' => ['x']]);
+
+        $this->assertSame(422, $codigo);
+        $this->assertArrayHasKey('error', $json);
+        $tarea = tarea_obtener($this->db, $id);
+        $this->assertSame('Original', $tarea['titulo']);
+        $this->assertSame('Texto original', $tarea['descripcion']);
+    }
+
+    public function test_editar_por_el_endpoint_conserva_la_descripcion_si_no_se_envia_y_la_borra_si_va_vacia(): void
+    {
+        $id = tarea_crear($this->db, $this->e1, 'Original', 'Texto original');
+        $token = $this->sesion($this->e1, '1 HOUR');
+
+        [$codigo] = $this->endpoint('tarea_editar.php', $token, ['id' => (string)$id, 'titulo' => 'Otro']);
+        $this->assertSame(200, $codigo);
+        $this->assertSame('Texto original', tarea_obtener($this->db, $id)['descripcion']);
+
+        [$codigo] = $this->endpoint('tarea_editar.php', $token,
+            ['id' => (string)$id, 'titulo' => 'Otro', 'descripcion' => '']);
+        $this->assertSame(200, $codigo);
+        $this->assertNull(tarea_obtener($this->db, $id)['descripcion']);
+    }
+
+    /** Ejecuta el endpoint real en otro proceso; devuelve [código HTTP, respuesta]. */
+    private function endpoint(string $archivo, string $token, array $campos): array
+    {
+        $proceso = proc_open([PHP_BINARY, __DIR__ . '/fixtures/ejecutar_endpoint.php', $archivo, $token,
+                              base64_encode(json_encode($campos))],
+                             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $tuberias);
+        $salida = (string)stream_get_contents($tuberias[1]);
+        stream_get_contents($tuberias[2]);
+        proc_close($proceso);
+        [$codigo, $json] = explode('|', $salida, 2) + ['', ''];
+        return [(int)$codigo, json_decode($json, true) ?? []];
+    }
+
     // ---------- Sesión: vence ----------
 
     private function sesion(int $usuarioId, string $haceCuanto): string
